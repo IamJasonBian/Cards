@@ -3,6 +3,11 @@
 // and are a scaffold for the owner's own notes, not a substitute for the
 // articles. Do not paste source prose, tables, code or images in here.
 
+export interface NoteImage {
+  src: string;
+  caption?: string;
+}
+
 export interface Section {
   id: string;
   title: string;
@@ -12,6 +17,8 @@ export interface Section {
   subsections: string[];
   /** Self-contained facts, one per bullet (future flashcards). */
   summary: string[];
+  /** Owner-supplied images for this section's AI note (a /public path or data URI). */
+  images?: NoteImage[];
   terms: string[];
   /** Owner annotations go here. */
   notes: string[];
