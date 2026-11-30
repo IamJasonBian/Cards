@@ -32,3 +32,4 @@ scripts/seed/
 
 # Saved third-party pages used as private study source material (never commit)
 leetcode-cards-context/
+scripts/sd-diagrams/.preview/
