@@ -1,10 +1,138 @@
 {
+  "api-design": {
+    "src": "/sd-diagrams/api-design.svg",
+    "caption": "Resources are nouns in the URL and HTTP verbs are the actions. The gateway checks the JWT and the rate limit before any work, and a cursor marks where the next page starts so new posts do not shift the results."
+  },
+  "api-gateway": {
+    "src": "/sd-diagrams/api-gateway.svg",
+    "caption": "Every client request enters through the gateway, which authenticates, rate limits and logs it once, then routes it by path to the owning service. Rejected requests never reach a backend."
+  },
+  "api-or-system-interface": {
+    "src": "/sd-diagrams/api-or-system-interface.svg",
+    "caption": "Each functional requirement becomes one REST endpoint on a plural-noun resource. The caller's identity comes from the auth token, never from the body or path."
+  },
+  "blob-storage": {
+    "src": "/sd-diagrams/blob-storage.svg",
+    "caption": "The app server only hands out a short-lived presigned URL and stores a pointer; the file bytes go straight between the client and the object store, and reads are served through a CDN."
+  },
   "caching": {
     "src": "/sd-diagrams/caching.svg",
     "caption": "Reads check the cache first and only fall through to the database on a miss, then fill the cache with a TTL. Writes go to the database and invalidate the key so the next read refills it."
   },
+  "cap-theorem": {
+    "src": "/sd-diagrams/cap-theorem.svg",
+    "caption": "When replicas cannot talk, a read on the cut-off side must either refuse (CP) or answer with possibly stale data (AP). Pick CP where stale reads cost money, like balances or seats, and AP elsewhere."
+  },
+  "cdn": {
+    "src": "/sd-diagrams/cdn.svg",
+    "caption": "Each user hits the closest edge location. A hit returns in milliseconds; a miss fetches once from the origin and caches it until the TTL expires or you invalidate it."
+  },
+  "consistent-hashing": {
+    "src": "/sd-diagrams/consistent-hashing.svg",
+    "caption": "Each key belongs to the next node clockwise from its hash. When N5 joins, only the keys between N1 and N5 move, about 1/N of the data, while hash mod N would remap almost every key."
+  },
+  "core-database": {
+    "src": "/sd-diagrams/core-database.svg",
+    "caption": "Choose Postgres when you need joins, many indexes and multi-row transactions; choose a partitioned key-value store like DynamoDB when access is by key at huge scale. Both scale further than blanket claims suggest."
+  },
+  "core-entities": {
+    "src": "/sd-diagrams/core-entities.svg",
+    "caption": "Pull the nouns out of the functional requirements and show how they relate. Names and relationships are enough for now; fields wait for the high-level design."
+  },
+  "data-flow": {
+    "src": "/sd-diagrams/data-flow.svg",
+    "caption": "Write the main paths as ordered steps before drawing boxes. The read is one hop to stored state; the booking is a short pipeline that holds a seat, takes payment, then confirms."
+  },
+  "data-modeling": {
+    "src": "/sd-diagrams/data-modeling.svg",
+    "caption": "Normalized tables store the author's name once, so a feed read joins two tables but a rename touches one row. Denormalizing copies the name into every post, so reads are one lookup and every rename rewrites many rows."
+  },
+  "database-indexing": {
+    "src": "/sd-diagrams/database-indexing.svg",
+    "caption": "Without an index the database reads every row to find a match. A B-tree index walks a few pages from root to leaf, then fetches just the matching row, and its sorted leaves also serve range queries."
+  },
+  "dealing-with-contention": {
+    "src": "/sd-diagrams/dealing-with-contention.svg",
+    "caption": "Both writers read version 7, but the conditional update succeeds for only one; the loser sees zero rows changed and re-reads or fails. Stay inside one database's guarantees as long as you can before reaching for distributed locks."
+  },
+  "deep-dives": {
+    "src": "/sd-diagrams/deep-dives.svg",
+    "caption": "Pick a non-functional requirement the simple design misses and evolve one part. Here a seat lock with a TTL lets exactly one buyer hold a seat, and a conditional update keeps the database the final guard."
+  },
+  "distributed-cache": {
+    "src": "/sd-diagrams/distributed-cache.svg",
+    "caption": "The cache client hashes each key to one shard, so capacity grows by adding shards. Each shard has a replica for failover, and entries leave by TTL expiry or by eviction when memory is full."
+  },
+  "distributed-lock": {
+    "src": "/sd-diagrams/distributed-lock.svg",
+    "caption": "Only one server can create the lock key, so only one can hold the seat; the other is refused and retries later. The TTL releases the lock if the holder crashes before deleting it."
+  },
+  "handling-large-blobs": {
+    "src": "/sd-diagrams/handling-large-blobs.svg",
+    "caption": "The app hands out short-lived signed URLs and keeps only metadata, so file bytes go straight between the client and storage. A storage event tells the app the upload really landed."
+  },
+  "high-level-design": {
+    "src": "/sd-diagrams/high-level-design.svg",
+    "caption": "Add one simple component per endpoint until every functional requirement works end to end. Write only the fields that matter next to the datastore, and park caches and queues for the deep dives."
+  },
+  "load-balancer": {
+    "src": "/sd-diagrams/load-balancer.svg",
+    "caption": "The load balancer spreads requests across interchangeable instances and drops any that fail health checks, so you scale by adding servers. Use L4 for long-lived connections like WebSockets, L7 for routing on HTTP content."
+  },
+  "managing-long-running-tasks": {
+    "src": "/sd-diagrams/managing-long-running-tasks.svg",
+    "caption": "The web tier validates, enqueues, and returns a job ID right away; workers do the slow part and record status the client can poll. Web and worker tiers scale and fail independently."
+  },
+  "multi-step-processes": {
+    "src": "/sd-diagrams/multi-step-processes.svg",
+    "caption": "The engine records every step in a durable history, so a crashed worker resumes where it stopped instead of redoing or losing work. If a later step fails for good, earlier steps are undone by compensating actions."
+  },
+  "networking-essentials": {
+    "src": "/sd-diagrams/networking-essentials.svg",
+    "caption": "Plain HTTP requests go through an L7 balancer that routes on the path, while long-lived WebSockets go through an L4 balancer that only spreads TCP connections. Internal hops can use gRPC; static files come from a nearby CDN."
+  },
+  "numbers-to-know": {
+    "src": "/sd-diagrams/numbers-to-know.svg",
+    "caption": "Do the math only when it settles a choice. Turn the load into a per-second number, compare it with what one node handles, and scale out only when the estimate clears that ceiling."
+  },
+  "pattern-selection": {
+    "src": "/sd-diagrams/pattern-selection.svg",
+    "caption": "Match the stated requirement to a pattern, start with its simplest variant, and add machinery only when a requirement demands it. Real systems combine several, such as blob upload plus a long-running transcode job."
+  },
+  "proximity-based-services": {
+    "src": "/sd-diagrams/proximity-based-services.svg",
+    "caption": "The index maps the point to a few grid cells, fetches only the items in them, and the service filters by exact distance. Below roughly a hundred thousand items, a plain scan is often simpler and fast enough."
+  },
+  "pushing-realtime-updates": {
+    "src": "/sd-diagrams/pushing-realtime-updates.svg",
+    "caption": "The server that handles a write rarely holds the receiver's connection, so it publishes to a channel and whichever gateway holds that socket pushes the update. Pick the lightest client protocol that meets the latency need."
+  },
   "queue": {
     "src": "/sd-diagrams/queue.svg",
     "caption": "Producers publish and move on; workers pull messages at their own pace and ack on success. Failed messages are retried and, after N attempts, parked in a dead-letter queue for inspection."
+  },
+  "requirements": {
+    "src": "/sd-diagrams/requirements.svg",
+    "caption": "Negotiate a short list of user-facing features, then pick the few system qualities that matter and give each a number and a scope. Park everything else out loud."
+  },
+  "scaling-reads": {
+    "src": "/sd-diagrams/scaling-reads.svg",
+    "caption": "Each layer answers reads before they reach the primary, which keeps the writes. Every layer trades freshness for load: replicas lag, caches need invalidation, and very hot keys can still overload one node."
+  },
+  "scaling-writes": {
+    "src": "/sd-diagrams/scaling-writes.svg",
+    "caption": "A queue absorbs bursts and lets writes be batched, then a hash of the partition key sends each row to exactly one shard. A good key spreads load evenly and keeps rows that are read together on the same shard."
+  },
+  "search-optimized-database": {
+    "src": "/sd-diagrams/search-optimized-database.svg",
+    "caption": "Documents and queries pass through the same analyzer, so a search becomes a lookup of each term's posting list instead of a LIKE scan over every row."
+  },
+  "sharding": {
+    "src": "/sd-diagrams/sharding.svg",
+    "caption": "A query that carries the shard key is routed to exactly one shard. A query on any other field has to fan out to every shard and merge the results, so choose the key from your most common query."
+  },
+  "streams-event-sourcing": {
+    "src": "/sd-diagrams/streams-event-sourcing.svg",
+    "caption": "Events are appended to a retained log and never removed by reads. Each consumer group tracks its own offset, so a new service can replay from offset 0 to rebuild state."
   }
 }
