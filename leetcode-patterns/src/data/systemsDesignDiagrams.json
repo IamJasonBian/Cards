@@ -1,0 +1,10 @@
+{
+  "caching": {
+    "src": "/sd-diagrams/caching.svg",
+    "caption": "Reads check the cache first and only fall through to the database on a miss, then fill the cache with a TTL. Writes go to the database and invalidate the key so the next read refills it."
+  },
+  "queue": {
+    "src": "/sd-diagrams/queue.svg",
+    "caption": "Producers publish and move on; workers pull messages at their own pace and ack on success. Failed messages are retried and, after N attempts, parked in a dead-letter queue for inspection."
+  }
+}
