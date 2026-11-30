@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, ExternalLink, Network, Plus, Trash2 } from "lucide-react";
-import { chapters, type Chapter } from "../data/systemsDesign";
+import { chapters, type Chapter, type NoteImage } from "../data/systemsDesign";
 
 // eslint-disable-next-line react-refresh/only-export-components -- hash parser shared with App routing
 export function parseSystemsDesignChapterId(hash: string): string | null {
@@ -17,10 +17,9 @@ function chapterFromId(id: string): Chapter {
 
 type FlowItem =
   | { id: string; kind: "subhead"; text: string; level?: number }
-  | { id: string; kind: "diagram"; src: string }
   | { id: string; kind: "code"; text: string; lang: string }
   | { id: string; kind: "note"; text: string; saved?: boolean; open?: boolean }
-  | { id: string; kind: "ai"; lines: string[]; open?: boolean };
+  | { id: string; kind: "ai"; lines: string[]; images: NoteImage[]; open?: boolean };
 
 type SectionState = {
   id: string;
@@ -102,14 +101,16 @@ function savedNoteItems(noteKey: string): FlowItem[] {
 function decorate(
   chapter: Chapter,
   title: string,
-  items: FlowItem[]
+  items: FlowItem[],
+  remoteImages: NoteImage[] = []
 ): SectionState {
   const source = chapter.sections.find((section) => section.title === title);
   const noteKey = `${chapter.id}/${source?.id ?? title}`;
   const summary = source?.summary ?? [];
+  const images = [...(source?.images ?? []), ...remoteImages];
   const ai: FlowItem[] =
-    summary.length > 0 && !readHiddenAi().includes(noteKey)
-      ? [{ id: nextId("ai"), kind: "ai", lines: summary }]
+    (summary.length > 0 || images.length > 0) && !readHiddenAi().includes(noteKey)
+      ? [{ id: nextId("ai"), kind: "ai", lines: summary, images }]
       : [];
   return {
     id: source?.id ?? nextId("sec"),
@@ -124,15 +125,20 @@ function decorate(
 }
 
 function fromRemote(remote: RemoteChapter, chapter: Chapter): SectionState[] {
-  return remote.sections.map((section) =>
-    decorate(
-      chapter,
-      section.title,
-      [
-        ...section.items.map((item): FlowItem => ({ ...item, id: nextId(item.kind) })),
-      ]
-    )
-  );
+  return remote.sections.map((section) => {
+    const items: FlowItem[] = [];
+    const images: NoteImage[] = [];
+    let caption: string | undefined;
+    for (const item of section.items) {
+      if (item.kind === "diagram") {
+        images.push({ src: item.src, caption });
+        continue;
+      }
+      if (item.kind === "subhead") caption = item.text;
+      items.push({ ...item, id: nextId(item.kind) });
+    }
+    return decorate(chapter, section.title, items, images);
+  });
 }
 
 function fromStatic(chapter: Chapter): SectionState[] {
@@ -396,7 +402,6 @@ export function SystemsDesign({ initialChapterId }: { initialChapterId?: string 
                       key={item.id}
                       // Collapsed rows center their controls; tall content keeps them at the top.
                       className={`flex gap-2 ${
-                        item.kind === "diagram" ||
                         item.kind === "code" ||
                         ((item.kind === "note" || item.kind === "ai") && item.open)
                           ? "items-start"
@@ -459,18 +464,6 @@ export function SystemsDesign({ initialChapterId }: { initialChapterId?: string 
                             </pre>
                           </div>
                         )}
-                        {item.kind === "diagram" && (
-                          <div
-                            className="rounded-xl border border-slate-900/10 p-3 overflow-x-auto"
-                            style={{ background: "#f4f4f5" }}
-                          >
-                            <img
-                              src={item.src}
-                              alt=""
-                              className="mx-auto max-h-[520px] w-auto max-w-full"
-                            />
-                          </div>
-                        )}
                         {item.kind === "ai" && (
                           <details
                             open={item.open ?? false}
@@ -483,12 +476,38 @@ export function SystemsDesign({ initialChapterId }: { initialChapterId?: string 
                             <summary className={NOTE_SUMMARY}>
                               <ChevronDown size={14} className="shrink-0 transition-transform group-open:rotate-180" />
                               <span className="shrink-0">Note (AI)</span>
+                              {item.images.length > 0 && (
+                                <span className="font-normal normal-case tracking-normal">
+                                  {item.images.length} {item.images.length === 1 ? "image" : "images"}
+                                </span>
+                              )}
                             </summary>
-                            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
-                              {item.lines.map((line) => (
-                                <li key={line}>{line}</li>
-                              ))}
-                            </ul>
+                            {item.lines.length > 0 && (
+                              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
+                                {item.lines.map((line, i) => (
+                                  <li key={i}>{line}</li>
+                                ))}
+                              </ul>
+                            )}
+                            {item.images.map((image, i) => (
+                              <figure
+                                key={i}
+                                className="mt-2 rounded-xl border border-slate-900/10 p-3 overflow-x-auto"
+                                style={{ background: "#f4f4f5" }}
+                              >
+                                <img
+                                  src={image.src}
+                                  alt={image.caption ?? ""}
+                                  loading="lazy"
+                                  className="mx-auto max-h-[520px] w-auto max-w-full"
+                                />
+                                {image.caption && (
+                                  <figcaption className="mt-2 text-center text-xs text-slate-500">
+                                    {image.caption}
+                                  </figcaption>
+                                )}
+                              </figure>
+                            ))}
                           </details>
                         )}
                         {item.kind === "note" && (
