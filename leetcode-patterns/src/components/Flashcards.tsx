@@ -9,6 +9,7 @@ import {
   type VizKind,
 } from "../data/flashcards";
 import { AlgoViz } from "./algo-viz";
+import { SicpCards } from "./SicpCards";
 import { apiUrl } from "../lib/api";
 
 
@@ -400,6 +401,8 @@ export function Flashcards() {
           </button>
         </div>
       )}
+
+      <SicpCards />
 
       {/* Viz modal */}
       {vizOpen && (
