@@ -51,7 +51,7 @@ hardcoded.
 By default the frontend calls `/api/*` same-origin (Netlify Functions). To point
 it at the Render service instead, set two env vars:
 
-- **Netlify** build environment: `VITE_API_BASE=https://leetcards-backend.onrender.com`
+- **Netlify** build environment: `VITE_API_BASE=https://queensborough-4.tail70b2c1.ts.net/leetcards`
   — Vite inlines this at build time so `/api/*` fetches target the Render
   backend. Leave it unset to keep the current same-origin Netlify Functions
   behavior.
