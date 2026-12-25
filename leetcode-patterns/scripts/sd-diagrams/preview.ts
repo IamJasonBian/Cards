@@ -22,7 +22,12 @@ for (const id of have) {
   execFileSync(bin("rsvg-convert"), ["-z", "1.5", "-b", "#fffdf7", "-o", join(out, `${id}.png`), join(svgDir, `${id}.svg`)]);
 }
 for (const chapter of chapters) {
-  const pngs = chapter.sections.filter((s) => have.has(s.id)).map((s) => join(out, `${s.id}.png`));
+  // A section owns <id>.svg, or <id>-1.svg, <id>-2.svg, ... when it has several diagrams.
+  const pngs = chapter.sections.flatMap((s) => {
+    const stems = have.has(s.id) ? [s.id] : [];
+    for (let i = 1; have.has(`${s.id}-${i}`); i++) stems.push(`${s.id}-${i}`);
+    return stems.map((stem) => join(out, `${stem}.png`));
+  });
   if (pngs.length === 0) continue;
   // montage needs fonts, so build rows of two with +append and stack them with -append.
   const cell = ["-resize", "1000x700", "-background", "#d8d8d8", "-gravity", "center", "-extent", "1032x732"];

@@ -27,6 +27,54 @@
     "src": "/sd-diagrams/cdn.svg",
     "caption": "Each user hits the closest edge location. A hit returns in milliseconds; a miss fetches once from the origin and caches it until the TTL expires or you invalidate it."
   },
+  "chatgpt-high-level-design": [
+    {
+      "src": "/sd-diagrams/chatgpt-high-level-design-1.svg",
+      "caption": "Send a prompt: the stateless Chat Service saves the message, waits for the GPU tier to finish the whole reply, saves it and returns. Simple and correct, but the user waits with a blank screen."
+    },
+    {
+      "src": "/sd-diagrams/chatgpt-high-level-design-2.svg",
+      "caption": "No new service: two paginated reads serve the sidebar and a thread, and each follow-up loads the earlier turns and sends them with the new message. The prompt grows every turn."
+    }
+  ],
+  "chatgpt-potential-deep-dives": [
+    {
+      "src": "/sd-diagrams/chatgpt-potential-deep-dives-1.svg",
+      "caption": "Streaming tokens. The send call returns a runId at once; the client follows that run over SSE while the Chat Service relays tokens arriving on a gRPC stream. First token time now depends only on the model."
+    },
+    {
+      "src": "/sd-diagrams/chatgpt-potential-deep-dives-2.svg",
+      "caption": "Surviving reconnects. Workers append token deltas to a Redis Stream keyed by run. Any Chat Service instance reads from the client's last seen id, so a reconnect replays the gap and then continues live."
+    },
+    {
+      "src": "/sd-diagrams/chatgpt-potential-deep-dives-3.svg",
+      "caption": "Scheduling GPUs. A bounded queue absorbs bursts and sheds early when full. Workers pull when a slot frees and run many sequences per forward pass, swapping a finished one for a queued one at once."
+    },
+    {
+      "src": "/sd-diagrams/chatgpt-potential-deep-dives-4.svg",
+      "caption": "Fair sharing. Meter tokens, not requests: debit the input, reserve the maximum output, refund what is unused. Paid runs leave the queue first, and free traffic keeps a floor of capacity."
+    },
+    {
+      "src": "/sd-diagrams/chatgpt-potential-deep-dives-5.svg",
+      "caption": "Long chats. Keep recent turns exact and fold older ones into a summary so the prompt stays in the window; send each turn to a worker that still holds the prefix so only the new tail is computed."
+    },
+    {
+      "src": "/sd-diagrams/chatgpt-potential-deep-dives-6.svg",
+      "caption": "Final design. Runs go through a token-budget check into a tier-aware queue, workers batch them and append tokens to a per-run stream, and any Chat Service instance relays that stream over SSE."
+    }
+  ],
+  "chatgpt-the-set-up": {
+    "src": "/sd-diagrams/chatgpt-the-set-up.svg",
+    "caption": "Three entities cover both features; Run arrives later with streaming. Every endpoint takes the caller from the session token, and both list endpoints page by cursor."
+  },
+  "chatgpt-understanding-the-problem": {
+    "src": "/sd-diagrams/chatgpt-understanding-the-problem.svg",
+    "caption": "Two user-facing features, four qualities, and the load they are sized for. Latency to the first token and a fixed GPU pool drive most of the later design."
+  },
+  "chatgpt-what-is-expected-at-each-level": {
+    "src": "/sd-diagrams/chatgpt-what-is-expected-at-each-level.svg",
+    "caption": "Each level adds to the one before: a working design with streaming, then depth on two or more deep dives, then self-led depth that ties the choices back to GPU cost."
+  },
   "consistent-hashing": {
     "src": "/sd-diagrams/consistent-hashing.svg",
     "caption": "Each key belongs to the next node clockwise from its hash. When N5 joins, only the keys between N1 and N5 move, about 1/N of the data, while hash mod N would remap almost every key."
@@ -134,5 +182,49 @@
   "streams-event-sourcing": {
     "src": "/sd-diagrams/streams-event-sourcing.svg",
     "caption": "Events are appended to a retained log and never removed by reads. Each consumer group tracks its own offset, so a new service can replay from offset 0 to rebuild state."
+  },
+  "vidrec-data-and-features": {
+    "src": "/sd-diagrams/vidrec-data-and-features.svg",
+    "caption": "Feedback supplies the training labels, mostly implicit. Features are grouped by how fast they change so slow ones can be cached, and each ranker scores a context leg against one candidate leg."
+  },
+  "vidrec-deep-dives": [
+    {
+      "src": "/sd-diagrams/vidrec-deep-dives-1.svg",
+      "caption": "Feedback loops. The ranker decides what is shown, and only shown items produce the logs it is retrained on. Each fix cuts the loop at a different point."
+    },
+    {
+      "src": "/sd-diagrams/vidrec-deep-dives-2.svg",
+      "caption": "Cold start and explore/exploit. New users are bootstrapped from onboarding and similar users, new videos from content features plus a small trial audience, and a bandit policy decides how much risk each slot takes."
+    }
+  ],
+  "vidrec-high-level-design": {
+    "src": "/sd-diagrams/vidrec-high-level-design.svg",
+    "caption": "Parallel generators propose about ten thousand videos, a cheap ranker keeps about a hundred, the heavy ranker scores those with every feature, and the re-ranker shapes the final slate."
+  },
+  "vidrec-inference-and-evaluation": {
+    "src": "/sd-diagrams/vidrec-inference-and-evaluation.svg",
+    "caption": "Embeddings and low-context generator outputs are computed ahead of time, so a request is cache reads plus two rankers. Offline metrics screen a model; A/B tests decide."
+  },
+  "vidrec-modeling": [
+    {
+      "src": "/sd-diagrams/vidrec-modeling-1.svg",
+      "caption": "Candidate generation. Two towers are trained on triplets so a user lands near videos they liked and away from hard negatives. Video vectors are indexed once; a generator is a nearest-K query."
+    },
+    {
+      "src": "/sd-diagrams/vidrec-modeling-2.svg",
+      "caption": "Ranking. The user's history and one candidate with its context pass through transformer blocks; several heads predict different outcomes and a value model blends them into one score."
+    }
+  ],
+  "vidrec-problem-framing": {
+    "src": "/sd-diagrams/vidrec-problem-framing.svg",
+    "caption": "Each objective fixes the failure of the one before it. The working choice, quality-adjusted watch time, becomes a ranking problem whose predictions are blended by a tunable value model."
+  },
+  "vidrec-understanding-the-problem": {
+    "src": "/sd-diagrams/vidrec-understanding-the-problem.svg",
+    "caption": "The surface is the short list beside the video being watched. The recommender turns the current video and the viewer's history into a few picks from a catalog that creators keep filling."
+  },
+  "vidrec-what-is-expected-at-each-level": {
+    "src": "/sd-diagrams/vidrec-what-is-expected-at-each-level.svg",
+    "caption": "Mid-level shows a working staged system, senior shows depth in features, serving and trade-offs, and staff spends the time on systemic issues where data and evaluation are the limit."
   }
 }
