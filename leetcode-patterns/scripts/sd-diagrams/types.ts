@@ -42,4 +42,5 @@ export interface DiagramSpec {
   groups?: GroupSpec[];
 }
 
-export type ChapterSpecs = Record<string, DiagramSpec>;
+/** One diagram per section, or several in reading order when the section covers more than one mechanism. */
+export type ChapterSpecs = Record<string, DiagramSpec | DiagramSpec[]>;

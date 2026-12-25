@@ -23,6 +23,8 @@ const CHAPTER_FILES: { file: string; id: string }[] = [
   { file: "c2.html", id: "delivery-framework" },
   { file: "c3.html", id: "common-patterns" },
   { file: "c4.html", id: "key-technologies" },
+  { file: "c5.html", id: "design-chatgpt" },
+  { file: "c6.html", id: "video-recommendations" },
 ];
 
 function stripTags(html: string): string {
@@ -49,9 +51,15 @@ function decodeEntities(text: string): string {
 
 function articleHtml(html: string): string {
   const start = html.indexOf('data-hi-narration-block-id="p-0"');
-  if (start === -1) return "";
-  const end = html.indexOf('id="comments"', start);
-  return html.slice(start, end === -1 ? start + 400_000 : end);
+  if (start !== -1) {
+    const end = html.indexOf('id="comments"', start);
+    return html.slice(start, end === -1 ? start + 400_000 : end);
+  }
+  // Problem-breakdown pages carry no narration markers: the article runs from the <h1> to the Comments heading.
+  const h1 = html.indexOf("<h1");
+  if (h1 === -1) return "";
+  const comments = html.slice(h1).search(/<h2\b[^>]*>(?:\s|<[^>]+>)*Comments/);
+  return html.slice(h1, comments === -1 ? undefined : h1 + comments);
 }
 
 /** Headings (h2 sections, h3-h5 sub-headers), diagrams and code blocks, in reading order. Prose is dropped. */

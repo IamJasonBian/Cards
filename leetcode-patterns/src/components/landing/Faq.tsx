@@ -24,7 +24,7 @@ const FAQ_ITEMS = [
   {
     question: "What are the system design study cards?",
     answer:
-      "Four chapters kept as section headers, with the diagrams from each page placed in reading order. Expand a section to write and reorder — nothing is saved.",
+      "Six chapters kept as section headers, each with short notes and a diagram in reading order. Expand a section to write and reorder — nothing is saved.",
   },
 ];
 

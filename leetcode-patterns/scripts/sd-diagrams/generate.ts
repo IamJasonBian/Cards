@@ -1,5 +1,6 @@
 // Usage: npm run build-sd-diagrams [-- --strict]
-// Loads specs/<chapterId>.ts, validates, writes public/sd-diagrams/<id>.svg and src/data/systemsDesignDiagrams.json.
+// Loads specs/<chapterId>.ts, validates, writes public/sd-diagrams/<id>.svg (or <id>-<n>.svg when a section has
+// several diagrams) and src/data/systemsDesignDiagrams.json.
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -14,7 +15,8 @@ const manifestPath = join(root, "src", "data", "systemsDesignDiagrams.json");
 const strict = process.argv.includes("--strict");
 
 const errors: string[] = [];
-const manifest: Record<string, { src: string; caption: string }> = {};
+type Entry = { src: string; caption: string };
+const manifest: Record<string, Entry | Entry[]> = {};
 const svgs = new Map<string, string>();
 const known = new Map(chapters.flatMap((c) => c.sections.map((s) => [s.id, c.id] as const)));
 
@@ -32,12 +34,18 @@ for (const chapter of chapters) {
       errors.push(`${where}: section belongs to chapter "${known.get(id)}", not "${chapter.id}"`);
       continue;
     }
-    try {
-      svgs.set(id, renderDiagram(spec));
-      manifest[id] = { src: `/sd-diagrams/${id}.svg`, caption: spec.caption };
-    } catch (err) {
-      errors.push(`${where}: ${(err as Error).message}`);
-    }
+    const list = Array.isArray(spec) ? spec : [spec];
+    const entries: Entry[] = [];
+    list.forEach((one, i) => {
+      const stem = Array.isArray(spec) ? `${id}-${i + 1}` : id;
+      try {
+        svgs.set(stem, renderDiagram(one));
+        entries.push({ src: `/sd-diagrams/${stem}.svg`, caption: one.caption });
+      } catch (err) {
+        errors.push(`${where}${Array.isArray(spec) ? ` #${i + 1}` : ""}: ${(err as Error).message}`);
+      }
+    });
+    if (entries.length === list.length && entries.length > 0) manifest[id] = Array.isArray(spec) ? entries : entries[0];
   }
 }
 
@@ -55,7 +63,7 @@ if (errors.length > 0) {
 
 mkdirSync(outDir, { recursive: true });
 for (const f of readdirSync(outDir)) if (f.endsWith(".svg") && !svgs.has(f.slice(0, -4))) rmSync(join(outDir, f));
-for (const [id, svg] of svgs) writeFileSync(join(outDir, `${id}.svg`), svg);
+for (const [stem, svg] of svgs) writeFileSync(join(outDir, `${stem}.svg`), svg);
 const sorted = Object.fromEntries(Object.entries(manifest).sort(([a], [b]) => (a < b ? -1 : 1)));
 writeFileSync(manifestPath, `${JSON.stringify(sorted, null, 2)}\n`);
 console.log(`wrote ${svgs.size} diagrams`);

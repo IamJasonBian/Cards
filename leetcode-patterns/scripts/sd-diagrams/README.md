@@ -1,6 +1,6 @@
 # Systems Design diagrams (AI)
 
-Each Systems Design section can carry one original diagram, shown on the page in a collapsed "Diagrams (AI)" row. You write a small spec as data; `generate.ts` turns it into a static SVG with consistent style. You never touch pixels.
+Each Systems Design section can carry one original diagram, or a short list of them, shown on the page in a collapsed "Diagrams (AI)" row. You write a small spec as data; `generate.ts` turns it into a static SVG with consistent style. You never touch pixels.
 
 Worked examples: `specs/core-concepts.ts` (`caching`) and `specs/key-technologies.ts` (`queue`). Copy their shape.
 
@@ -17,6 +17,8 @@ import type { ChapterSpecs } from "../types.ts";
 const specs: ChapterSpecs = { "<sectionId>": { title, caption, nodes, edges, groups } };
 export default specs;
 ```
+
+A section that covers several mechanisms (a problem breakdown's deep dives, say) can map to an array of specs in reading order: `"<sectionId>": [spec1, spec2]`. They are written as `<sectionId>-1.svg`, `<sectionId>-2.svg`, ... and the manifest entry becomes a list. Start each caption with the sub-topic it belongs to, since the row shows them one under another.
 
 Section ids are the `id` fields in `src/data/systemsDesign.ts`. A spec for an id outside your chapter is an error.
 
