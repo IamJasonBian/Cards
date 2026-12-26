@@ -4,7 +4,13 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { secureHeaders } from "hono/secure-headers";
-import { schedule, type Grade, type Storage, type TheoryBookmark } from "./storage.ts";
+import {
+  schedule,
+  type Grade,
+  type PatternProgress,
+  type Storage,
+  type TheoryBookmark,
+} from "./storage.ts";
 import { getProblem } from "./problemLoader.ts";
 import { buildProgram } from "./judgeHarness.ts";
 import { runPython, Judge0Unavailable, JUDGE0_STATUS } from "./judge0Client.ts";
@@ -13,6 +19,12 @@ import { preflight, recordSuccess, recordFailure, CircuitOpen } from "./circuit.
 import { reviewWithLLM, ReviewUnavailable } from "./reviewClient.ts";
 import { queryHermesCloud, HermesUnavailable, type HermesMessage } from "./hermesCloudClient.ts";
 import type { CaseReport, RunReport } from "./problemSchema.ts";
+import {
+  fetchLeetcodeProfile,
+  LeetcodeUserNotFound,
+  LEETCODE_USERNAME_RE,
+  type LeetcodeProfile,
+} from "./leetcodeClient.ts";
 
 const anthropic = new Anthropic();
 
@@ -56,6 +68,17 @@ const MAX_BOOKMARKS_PER_DOC = 100;
 const MAX_BOOKMARK_LABEL = 120;
 const MAX_BOOKMARK_PAGE = 10_000;
 const DOC_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+// LeetCode public-profile sync (Patterns page). Lookups hit leetcode.com, so
+// they are cached per username and rate-limited per IP.
+const LEETCODE_RATE_LIMIT = 30;                 // uncached lookups per IP
+const LEETCODE_RATE_WINDOW_MS = 60 * 60 * 1000;  // per hour
+const LEETCODE_CACHE_TTL_MS = 10 * 60 * 1000;
+const LEETCODE_CACHE_MAX = 500;
+const PROGRESS_RATE_LIMIT = 600;                // progress writes per IP
+const PROGRESS_RATE_WINDOW_MS = 60 * 60 * 1000;  // per hour
+const MAX_SOLVED_SLUGS = 4000;
+const PROBLEM_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,119}$/;
 const BOOKMARK_ID_RE = /^[a-zA-Z0-9-]{1,64}$/;
 
 const DEFAULT_USER = "local";
@@ -192,6 +215,97 @@ export function buildApp(store: Storage): Hono {
     const { userId } = getOrSetUserId(c);
     await store.deleteBookmark?.(userId, docId, id);
     return c.json({ ok: true });
+  });
+
+  // ---- Patterns page: LeetCode public profile + per-visitor progress ----
+
+  const leetcodeCache = new Map<string, { profile: LeetcodeProfile; expires: number }>();
+
+  // Public profile for a LeetCode username: solved totals, per-topic counts and
+  // the most recent accepted problems. `?fresh=1` bypasses the cache ("Sync now").
+  app.get("/api/leetcode/profile/:username", async (c) => {
+    const username = c.req.param("username");
+    if (!LEETCODE_USERNAME_RE.test(username)) {
+      return c.json({ error: "That does not look like a LeetCode username." }, 400);
+    }
+    const key = username.toLowerCase();
+    const now = Date.now();
+    const cached = leetcodeCache.get(key);
+    if (cached && cached.expires > now && c.req.query("fresh") !== "1") {
+      return c.json({ profile: cached.profile, cached: true });
+    }
+
+    const { ip } = getOrSetUserId(c);
+    const bucket = await store.incrementRateLimit(`leetcode:${ip}`, LEETCODE_RATE_WINDOW_MS, now);
+    if (bucket.count > LEETCODE_RATE_LIMIT) {
+      return c.json({ error: "Too many LeetCode lookups. Try again later." }, 429);
+    }
+
+    try {
+      const profile = await fetchLeetcodeProfile(username);
+      if (leetcodeCache.size >= LEETCODE_CACHE_MAX) {
+        leetcodeCache.delete(leetcodeCache.keys().next().value!);
+      }
+      leetcodeCache.set(key, { profile, expires: now + LEETCODE_CACHE_TTL_MS });
+      return c.json({ profile, cached: false });
+    } catch (err) {
+      if (err instanceof LeetcodeUserNotFound) {
+        return c.json({ error: `No LeetCode user named "${username}".` }, 404);
+      }
+      console.warn(`[leetcode] profile lookup failed: ${err instanceof Error ? err.message : err}`);
+      // Serve a stale copy rather than nothing when LeetCode is unreachable.
+      if (cached) return c.json({ profile: cached.profile, cached: true, stale: true });
+      return c.json({ error: "LeetCode is not responding right now. Try again shortly." }, 502);
+    }
+  });
+
+  // The visitor's saved username and manually ticked problems. `persisted`
+  // tells the client whether this backend can store progress at all.
+  app.get("/api/patterns/progress", async (c) => {
+    const { userId } = getOrSetUserId(c);
+    const persisted = typeof store.getPatternProgress === "function";
+    const progress = (await store.getPatternProgress?.(userId)) ?? null;
+    return c.json({ progress, persisted });
+  });
+
+  app.post("/api/patterns/progress", async (c) => {
+    const body = (await c.req.json().catch(() => null)) as
+      | { leetcodeUsername?: unknown; solved?: unknown }
+      | null;
+    if (!body) return c.json({ error: "JSON body required" }, 400);
+
+    const username = body.leetcodeUsername ?? null;
+    if (username !== null && (typeof username !== "string" || !LEETCODE_USERNAME_RE.test(username))) {
+      return c.json({ error: "leetcodeUsername must be a LeetCode username or null" }, 400);
+    }
+    if (
+      !Array.isArray(body.solved) ||
+      body.solved.length > MAX_SOLVED_SLUGS ||
+      !body.solved.every((s) => typeof s === "string" && PROBLEM_SLUG_RE.test(s))
+    ) {
+      return c.json({ error: `solved must be an array of up to ${MAX_SOLVED_SLUGS} problem slugs` }, 400);
+    }
+
+    const { userId, ip } = getOrSetUserId(c);
+    const bucket = await store.incrementRateLimit(
+      `progress:${ip}`,
+      PROGRESS_RATE_WINDOW_MS,
+      Date.now()
+    );
+    if (bucket.count > PROGRESS_RATE_LIMIT) {
+      return c.json({ error: "Rate limit exceeded." }, 429);
+    }
+    if (!store.savePatternProgress) {
+      return c.json({ error: "Progress storage is not available on this backend." }, 501);
+    }
+
+    const progress: PatternProgress = {
+      leetcodeUsername: username,
+      solved: [...new Set(body.solved as string[])].sort(),
+      updatedAt: Date.now(),
+    };
+    await store.savePatternProgress(userId, progress);
+    return c.json({ progress, persisted: true });
   });
 
   // parse-image carries base64 image payloads — the only large body in the API.

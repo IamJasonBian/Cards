@@ -14,7 +14,9 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 import { blind75Registry } from "./blind75Registry.ts";
-import { patterns } from "../src/data/patterns.ts";
+import { loadPatternsFromDisk } from "./check-patterns.ts";
+
+const patterns = loadPatternsFromDisk();
 
 const API_BASE = "https://alfa-leetcode-api.onrender.com/select";
 const OUT_PATH = "src/data/topicTags.json";

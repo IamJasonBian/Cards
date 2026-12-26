@@ -8,6 +8,7 @@ import type {
   Storage,
   Submission,
   TheoryBookmark,
+  PatternProgress,
 } from "./storage.ts";
 
 // SQLite-backed Storage for Render (or any host with a writable disk).
@@ -69,6 +70,11 @@ export class SqliteStore implements Storage {
         bookmark_id TEXT NOT NULL,
         data        TEXT NOT NULL,
         PRIMARY KEY (user_id, doc_id, bookmark_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS pattern_progress (
+        user_id TEXT PRIMARY KEY,
+        data    TEXT NOT NULL
       );
     `);
   }
@@ -205,5 +211,21 @@ export class SqliteStore implements Storage {
         "DELETE FROM theory_bookmarks WHERE user_id = ? AND doc_id = ? AND bookmark_id = ?"
       )
       .run(userId, docId, bookmarkId);
+  }
+
+  async getPatternProgress(userId: string): Promise<PatternProgress | null> {
+    const row = this.db
+      .prepare("SELECT data FROM pattern_progress WHERE user_id = ?")
+      .get(userId) as { data: string } | undefined;
+    return row ? (JSON.parse(row.data) as PatternProgress) : null;
+  }
+
+  async savePatternProgress(userId: string, progress: PatternProgress): Promise<void> {
+    this.db
+      .prepare(
+        `INSERT INTO pattern_progress (user_id, data) VALUES (?, ?)
+         ON CONFLICT (user_id) DO UPDATE SET data = excluded.data`
+      )
+      .run(userId, JSON.stringify(progress));
   }
 }

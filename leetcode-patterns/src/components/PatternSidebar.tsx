@@ -1,6 +1,6 @@
-import { Hash } from "lucide-react";
-import { tagColors } from "../data/patterns";
+import { tagColor } from "../data/patterns";
 import type { Pattern } from "../data/patterns";
+import { PatternProgressLine } from "./pattern/PatternDetails";
 
 export function PatternSidebar({
   patterns,
@@ -36,14 +36,11 @@ export function PatternSidebar({
               </div>
               <div className="flex items-center gap-2 mt-0.5 ml-7">
                 <span
-                  className={`px-1.5 py-0 rounded-full text-[10px] font-medium ${tagColors[p.tag] || "bg-slate-100/90 sm:bg-slate-100/70 text-slate-700"}`}
+                  className={`px-1.5 py-0 rounded-full text-[10px] font-medium ${tagColor(p.tag)}`}
                 >
                   {p.tag}
                 </span>
-                <span className="flex items-center gap-0.5 text-[10px] text-slate-500">
-                  <Hash size={8} />
-                  {p.solveCount}
-                </span>
+                <PatternProgressLine pattern={p} compact />
               </div>
             </button>
           ))}

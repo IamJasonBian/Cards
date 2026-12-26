@@ -1,7 +1,9 @@
-import { ArrowLeft, ExternalLink, Hash, Clock, Zap, RotateCw } from "lucide-react";
+import { ArrowLeft, ExternalLink, RotateCw } from "lucide-react";
 import { useRef, useState } from "react";
-import { tagColors } from "../data/patterns";
+import { tagColor } from "../data/patterns";
 import type { Pattern, Problem } from "../data/patterns";
+import { CodeCompare } from "./pattern/CodeCompare";
+import { PatternProgressLine, PatternTraits, ProblemList } from "./pattern/PatternDetails";
 
 export function PracticeSetView({
   pattern,
@@ -45,14 +47,11 @@ export function PracticeSetView({
           <h2 className="text-xl font-bold text-slate-900">{pattern.name}</h2>
           <div className="flex items-center gap-2 mt-0.5">
             <span
-              className={`px-2 py-0.5 rounded-full text-xs font-medium ${tagColors[pattern.tag] || "bg-slate-100/90 sm:bg-slate-100/70 text-slate-700"}`}
+              className={`px-2 py-0.5 rounded-full text-xs font-medium ${tagColor(pattern.tag)}`}
             >
               {pattern.tag}
             </span>
-            <span className="flex items-center gap-1 text-xs text-slate-500">
-              <Hash size={12} />
-              {pattern.solveCount} solved
-            </span>
+            <PatternProgressLine pattern={pattern} />
           </div>
         </div>
       </div>
@@ -61,29 +60,7 @@ export function PracticeSetView({
         <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-3">
           Core Problems ({coreProblems.length})
         </p>
-        <div className="flex flex-wrap gap-1.5">
-          {coreProblems.map((p) => (
-            <a
-              key={p.slug}
-              href={`https://leetcode.com/problems/${p.slug}/`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-100/90 sm:bg-slate-100/70 border border-slate-900/10 rounded-full text-xs text-slate-700 hover:bg-slate-900/5 hover:border-cyan-500/30 hover:text-cyan-700 transition-colors"
-            >
-              <span
-                className={`inline-block w-1.5 h-1.5 rounded-full ${
-                  p.difficulty === "Easy"
-                    ? "bg-emerald-500"
-                    : p.difficulty === "Medium"
-                    ? "bg-amber-500"
-                    : "bg-rose-500"
-                }`}
-              />
-              {p.name}
-              <ExternalLink size={10} />
-            </a>
-          ))}
-        </div>
+        <ProblemList problems={coreProblems} />
       </div>
 
       {relatedProblems.length > 0 && (
@@ -128,65 +105,11 @@ export function PracticeSetView({
       )}
 
       <div className="bg-white/85 sm:bg-white/65 backdrop-blur-2xl rounded-2xl border border-slate-900/10 p-5 mb-4">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-3">
-          <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">
-            Techniques
-          </span>
-          {pattern.techniques.map((t) => (
-            <span
-              key={t}
-              className="px-2 py-0.5 rounded-full text-xs font-mono bg-cyan-100 text-cyan-700 border border-cyan-500/30"
-            >
-              {t}
-            </span>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">
-            Structures
-          </span>
-          {pattern.dataStructures.map((d) => (
-            <span
-              key={d}
-              className="px-2 py-0.5 rounded-full text-xs font-mono bg-sky-50 text-sky-700 border border-sky-200"
-            >
-              {d}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div className="bg-white/85 sm:bg-white/65 backdrop-blur-2xl rounded-2xl border border-slate-900/10 p-5 mb-4">
-        <div className="flex items-center gap-2 mb-2">
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">
-            Your Pattern
-          </p>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
-            <Clock size={10} />
-            {pattern.runtime}
-          </span>
-        </div>
-        <pre className="bg-slate-100/90 text-slate-900 rounded-xl p-4 text-sm overflow-x-auto font-mono leading-relaxed">
-          <code>{pattern.code}</code>
-        </pre>
+        <PatternTraits pattern={pattern} />
       </div>
 
       <div className="bg-white/85 sm:bg-white/65 backdrop-blur-2xl rounded-2xl border border-slate-900/10 p-5">
-        <div className="flex items-center gap-2 mb-2">
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">
-            Optimal Pattern
-          </p>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <Zap size={10} />
-            {pattern.optimalRuntime}
-          </span>
-        </div>
-        <p className="text-xs text-slate-500 mb-2 italic">
-          {pattern.optimalNote}
-        </p>
-        <pre className="bg-slate-100/90 text-slate-900 rounded-xl p-4 text-sm overflow-x-auto font-mono leading-relaxed border border-emerald-200">
-          <code>{pattern.optimalCode}</code>
-        </pre>
+        <CodeCompare pattern={pattern} />
       </div>
     </div>
   );
