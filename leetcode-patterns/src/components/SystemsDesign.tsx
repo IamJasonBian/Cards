@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, ExternalLink, Network, Plus, Trash2 } from "lucide-react";
-import { chapters, type Chapter, type NoteImage } from "../data/systemsDesign";
+import { chapterGroups, chapters, type Chapter, type NoteImage } from "../data/systemsDesign";
 import diagramManifest from "../data/systemsDesignDiagrams.json";
 
 // eslint-disable-next-line react-refresh/only-export-components -- hash parser shared with App routing
@@ -274,9 +274,11 @@ export function SystemsDesign({ initialChapterId }: { initialChapterId?: string 
   return (
     <div className="flex items-start gap-6">
       <aside className="hidden md:block w-64 shrink-0 sticky top-20 max-h-[calc(100vh-96px)] overflow-y-auto bg-white/85 sm:bg-white/65 backdrop-blur-2xl rounded-2xl border border-slate-900/10 p-4">
-        <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Chapters</h2>
+        {chapterGroups.map((group, groupIndex) => (
+        <div key={group.label} className={groupIndex > 0 ? "mt-5" : undefined}>
+        <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">{group.label}</h2>
         <div className="space-y-0.5">
-          {chapters.map((c, i) => (
+          {group.chapters.map((c, i) => (
             <div key={c.id}>
               <button
                 onClick={() => selectChapter(c.id)}
@@ -307,6 +309,8 @@ export function SystemsDesign({ initialChapterId }: { initialChapterId?: string 
             </div>
           ))}
         </div>
+        </div>
+        ))}
       </aside>
 
       <div className="flex-1 min-w-0 max-w-4xl">
@@ -320,24 +324,31 @@ export function SystemsDesign({ initialChapterId }: { initialChapterId?: string 
           </p>
         </div>
 
-        <div className="md:hidden flex gap-1.5 flex-wrap mb-4">
-          {chapters.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => selectChapter(c.id)}
-              className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer ${
-                c.id === chapter.id
-                  ? "bg-cyan-100 text-cyan-700"
-                  : "bg-slate-900/5 text-slate-700 hover:bg-slate-900/10"
-              }`}
-            >
-              {c.title}
-            </button>
+        <div className="md:hidden mb-4 space-y-2">
+          {chapterGroups.map((group) => (
+            <div key={group.label} className="flex gap-1.5 flex-wrap items-center">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide mr-1">{group.label}</span>
+              {group.chapters.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => selectChapter(c.id)}
+                  className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer ${
+                    c.id === chapter.id
+                      ? "bg-cyan-100 text-cyan-700"
+                      : "bg-slate-900/5 text-slate-700 hover:bg-slate-900/10"
+                  }`}
+                >
+                  {c.title}
+                </button>
+              ))}
+            </div>
           ))}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 className="text-xl font-bold text-slate-900">{chapter.title}</h2>
+          <h2 className="text-xl font-bold text-slate-900">
+            {chapter.group ? `${chapter.group}: ${chapter.title}` : chapter.title}
+          </h2>
           <button
             type="button"
             onClick={() => {
