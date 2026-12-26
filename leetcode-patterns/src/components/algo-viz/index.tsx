@@ -14,6 +14,7 @@ import { BFSLayerOrder } from "./BFSLayerOrder";
 import { FloydsCycle } from "./FloydsCycle";
 import { StackMatch } from "./StackMatch";
 import { ReverseLinkedList } from "./ReverseLinkedList";
+import { SumOfDistances } from "./SumOfDistances";
 
 // Keyed by VizKind, so adding a kind without a component is a type error.
 const VIZ: Record<VizKind, ComponentType> = {
@@ -31,6 +32,7 @@ const VIZ: Record<VizKind, ComponentType> = {
   "floyds-cycle": FloydsCycle,
   "stack-match": StackMatch,
   "reverse-linked-list": ReverseLinkedList,
+  "sum-of-distances": SumOfDistances,
 };
 
 export function AlgoViz({ kind }: { kind: VizKind }) {
