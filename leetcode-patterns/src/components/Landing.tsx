@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import type { LandingSection } from "../lib/hashRoute";
 import { Hero } from "./landing/Hero";
 import { TagRail } from "./landing/TagRail";
 import { StatBand } from "./landing/StatBand";
@@ -21,13 +23,19 @@ export type LandingView =
 // a self-contained component under ./landing; this just orders them and threads
 // navigation. Sections receive a loose (view: string) callback; we narrow here.
 export function Landing({
+  section,
   onNavigate,
   onOpenSystemsChapter,
 }: {
+  /** Section to bring into view, from a `#<sectionId>` link. */
+  section?: LandingSection | null;
   onNavigate: (view: LandingView) => void;
   onOpenSystemsChapter: (chapterId: string) => void;
 }) {
   const nav = (view: string) => onNavigate(view as LandingView);
+  useEffect(() => {
+    if (section) document.getElementById(section)?.scrollIntoView({ block: "start" });
+  }, [section]);
   return (
     <div>
       <Hero onNavigate={nav} />

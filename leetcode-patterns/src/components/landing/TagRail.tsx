@@ -2,7 +2,7 @@ import { tags } from "../../data/patterns";
 
 export function TagRail({ onNavigate }: { onNavigate: (view: string) => void }) {
   return (
-    <section className="mx-auto w-full max-w-5xl px-4 sm:px-6 py-10 sm:py-12 text-center">
+    <section id="topics" className="mx-auto w-full max-w-5xl px-4 sm:px-6 py-10 sm:py-12 text-center">
       <p className="inline-block rounded-full bg-white/95 px-3 py-1 sm:bg-transparent sm:px-0 sm:py-0 text-sm font-semibold text-slate-500 sm:[text-shadow:_0_1px_6px_rgb(0_0_0_/_45%)]">
         Topics
       </p>

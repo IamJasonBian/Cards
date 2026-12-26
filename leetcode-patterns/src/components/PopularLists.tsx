@@ -1,7 +1,14 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { BookOpen, ExternalLink, Filter } from "lucide-react";
 import { popularLists } from "../data/popularLists";
 import type { PopularProblem } from "../data/popularLists";
+import { parseRoute, pushHash, routeSegment } from "../lib/hashRoute";
+
+/** List id from `#popular-lists/<listId>`; the first list when absent or unknown. */
+function listIdFromHash(): string {
+  const id = routeSegment("popular-lists", window.location.hash);
+  return popularLists.some((l) => l.id === id) ? id! : popularLists[0].id;
+}
 
 const diffStyles: Record<PopularProblem["difficulty"], string> = {
   Easy: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -10,10 +17,18 @@ const diffStyles: Record<PopularProblem["difficulty"], string> = {
 };
 
 export function PopularLists() {
-  const [activeId, setActiveId] = useState(popularLists[0].id);
+  const [activeId, setActiveId] = useState(listIdFromHash);
   const [difficultyFilter, setDifficultyFilter] = useState<PopularProblem["difficulty"] | null>(null);
 
   const active = popularLists.find((l) => l.id === activeId)!;
+
+  useEffect(() => {
+    const onHash = () => {
+      if (parseRoute(window.location.hash).view === "popular-lists") setActiveId(listIdFromHash());
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   const grouped = useMemo(() => {
     const filtered = difficultyFilter
@@ -50,6 +65,7 @@ export function PopularLists() {
             onClick={() => {
               setActiveId(list.id);
               setDifficultyFilter(null);
+              pushHash(`#popular-lists/${list.id}`);
             }}
             className={`px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer border ${
               activeId === list.id

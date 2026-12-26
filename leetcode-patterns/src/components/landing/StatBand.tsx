@@ -7,7 +7,7 @@ const stats = [
 
 export function StatBand() {
   return (
-    <section className="w-full">
+    <section id="stats" className="w-full">
       <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 mt-16 sm:mt-24">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
           {stats.map((stat) => (
