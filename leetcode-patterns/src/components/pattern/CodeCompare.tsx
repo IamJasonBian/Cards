@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import { Check, Copy, Info } from "lucide-react";
 import { diffLines } from "../../lib/lineDiff";
 import { highlightPython } from "../../lib/pyHighlight";
@@ -87,21 +87,25 @@ function CodePane({
         </p>
       )}
       <pre className="overflow-x-auto font-mono text-[13px] leading-relaxed text-slate-900">
+        {/* Each line is a full-width inline-block followed by a real newline, so
+            a marked line can carry its own background while selecting and
+            copying by hand still yields exactly the source text. */}
         <code className="block min-w-max py-3">
           {lines.map((tokens, i) => (
-            <span
-              key={i}
-              className={`block border-l-2 px-4 ${
-                mark && marks?.has(i) ? MARK_CLASS[mark] : "border-transparent"
-              }`}
-            >
-              {tokens.map((t, k) => (
-                <span key={k} className={TOKEN_CLASS[t.kind]}>
-                  {t.text}
-                </span>
-              ))}
+            <Fragment key={i}>
+              <span
+                className={`inline-block w-full border-l-2 px-4 ${
+                  mark && marks?.has(i) ? MARK_CLASS[mark] : "border-transparent"
+                }`}
+              >
+                {tokens.map((t, k) => (
+                  <span key={k} className={TOKEN_CLASS[t.kind]}>
+                    {t.text}
+                  </span>
+                ))}
+              </span>
               {"\n"}
-            </span>
+            </Fragment>
           ))}
         </code>
       </pre>
