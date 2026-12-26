@@ -13,7 +13,18 @@ import {
 } from "./storage.ts";
 import { getProblem } from "./problemLoader.ts";
 import { buildProgram } from "./judgeHarness.ts";
-import { runPython, Judge0Unavailable, JUDGE0_STATUS } from "./judge0Client.ts";
+import {
+  runPython,
+  runSource,
+  Judge0Unavailable,
+  Judge0LanguageUnsupported,
+  JUDGE0_LANGUAGE_IDS,
+  JUDGE0_STATUS,
+  type Judge0Result,
+} from "./judge0Client.ts";
+import { buildGoProgram, buildJsProgram, harnessSupports, transpileToJs } from "./judgeLanguages.ts";
+import { compileErrorReport, gradeHarnessOutput } from "./judgeGrade.ts";
+import { isSubmitLanguage, languageLabel, type SubmitLanguage } from "../src/lib/submitLanguages.ts";
 import { getOrSetUserId } from "./userId.ts";
 import { preflight, recordSuccess, recordFailure, CircuitOpen } from "./circuit.ts";
 import { reviewWithLLM, ReviewUnavailable } from "./reviewClient.ts";
@@ -58,6 +69,7 @@ const RUN_RATE_LIMIT_USER = 60;          // submissions/hour/user (cookie)
 const RUN_RATE_LIMIT_IP = 200;           // submissions/hour/IP (NAT-tolerant)
 const RUN_RATE_WINDOW_MS = 60 * 60 * 1000;
 const RUN_PAIR_LIMIT = 3;                // submissions per problem in 5s
+const GO_JUDGE_TIMEOUT_MS = 20_000;      // Go compiles before it runs
 const RUN_PAIR_WINDOW_MS = 5_000;
 const MAX_CODE_BYTES = 32 * 1024;
 
@@ -476,10 +488,16 @@ export function buildApp(store: Storage): Hono {
   // Hidden cases live in server/problems/{slug}.json — never sent to the client.
   app.post("/api/submissions/run", async (c) => {
     const body = (await c.req.json().catch(() => null)) as
-      | { problemId?: string; code?: string }
+      | { problemId?: string; code?: string; language?: string }
       | null;
     if (!body || typeof body.problemId !== "string" || typeof body.code !== "string") {
       return c.json({ error: "problemId and code are required" }, 400);
+    }
+    // Older clients send no language; they are Python.
+    const language: SubmitLanguage | null =
+      body.language === undefined ? "python" : isSubmitLanguage(body.language) ? body.language : null;
+    if (!language) {
+      return c.json({ error: `unsupported language '${String(body.language).slice(0, 40)}'` }, 400);
     }
     if (body.code.length > MAX_CODE_BYTES) {
       return c.json({ error: `code too large (max ${MAX_CODE_BYTES} bytes)` }, 413);
@@ -512,6 +530,20 @@ export function buildApp(store: Storage): Hono {
     if (!problem) {
       return c.json({ error: `unknown problemId '${body.problemId}'` }, 404);
     }
+    if (language !== "python" && !harnessSupports(problem)) {
+      return c.json({ error: `'${problem.slug}' cannot be judged in ${languageLabel(language)} yet.` }, 400);
+    }
+
+    // JavaScript and TypeScript are parsed here first: a syntax error is
+    // reported without spending a judge run.
+    let jsCode = "";
+    if (language === "javascript" || language === "typescript") {
+      const transpiled = await transpileToJs(body.code, language);
+      if (transpiled.errors.length > 0) {
+        return c.json(compileErrorReport(problem, transpiled.errors.slice(0, 20).join("\n")));
+      }
+      jsCode = transpiled.code;
+    }
 
     // Circuit breaker — fail fast if Judge0 has been failing repeatedly so we
     // don't pile request after request onto an already-broken backend.
@@ -538,14 +570,53 @@ export function buildApp(store: Storage): Hono {
       throw e;
     }
 
-    const program = buildProgram(problem, body.code);
     const startedAt = Date.now();
     let report: RunReport;
     try {
-      const judgeResult = await runPython({ sourceCode: program });
-      report = parseJudge0Result(problem, judgeResult, Date.now() - startedAt);
+      if (language === "python") {
+        const judgeResult = await runPython({ sourceCode: buildProgram(problem, body.code) });
+        report = parseJudge0Result(problem, judgeResult, Date.now() - startedAt);
+      } else {
+        // Result lines carry a per-run marker so prints from the solution
+        // cannot be mistaken for (or forged as) harness output.
+        const mark = `__LC_${crypto.randomUUID().replace(/-/g, "")}__`;
+        let judgeResult: Judge0Result;
+        if (language === "go") {
+          judgeResult = await runSource({
+            sourceCode: buildGoProgram(problem, body.code, mark),
+            languageId: JUDGE0_LANGUAGE_IDS.go,
+            // Compiling takes a few seconds on top of the run itself.
+            timeoutMs: GO_JUDGE_TIMEOUT_MS,
+          });
+        } else {
+          judgeResult = await runSource({
+            sourceCode: buildJsProgram(problem, jsCode, mark),
+            languageId: JUDGE0_LANGUAGE_IDS.javascript,
+          });
+        }
+        report = gradeHarnessOutput(problem, judgeResult, mark, language, Date.now() - startedAt);
+      }
       await recordSuccess(store);
     } catch (e) {
+      if (e instanceof Judge0LanguageUnsupported) {
+        // The judge answered; it just does not run this language. Not an
+        // outage, so the circuit breaker is left alone.
+        return c.json(
+          {
+            passed: 0,
+            total: problem.visibleExamples.length + problem.hiddenCases.length,
+            visiblePassed: 0,
+            visibleTotal: problem.visibleExamples.length,
+            hiddenPassed: 0,
+            hiddenTotal: problem.hiddenCases.length,
+            durationMs: Date.now() - startedAt,
+            cases: [],
+            fatal: `${languageLabel(language)} is not available on the code judge yet. Your code was not run.`,
+            status: "language-unavailable",
+          } satisfies RunReport,
+          501
+        );
+      }
       if (e instanceof Judge0Unavailable) {
         await recordFailure(store, Date.now());
         return c.json(
@@ -659,7 +730,6 @@ export function buildApp(store: Storage): Hono {
 }
 
 import type { ServerProblem } from "./problemSchema.ts";
-import type { Judge0Result } from "./judge0Client.ts";
 
 function parseJudge0Result(
   problem: ServerProblem,
