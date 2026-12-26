@@ -21,6 +21,7 @@ import { SystemsDesign } from "./components/SystemsDesign";
 import { Blind75Submit } from "./components/Blind75Submit";
 import { Landing } from "./components/Landing";
 import { Donate } from "./components/Donate";
+import { SeasonalEffects } from "./components/seasonal/SeasonalEffects";
 import { parseRoute, pushHash, type LandingSection, type View } from "./lib/hashRoute";
 import {
   fetchRandomWallpaper,
@@ -205,6 +206,7 @@ function App() {
         style={wallpaper ? { backgroundImage: `url(${wallpaper})` } : undefined}
       />
       <div className="fixed inset-0 -z-10 bg-gradient-to-b from-black/35 via-black/45 to-black/55 sm:from-black/25 sm:via-black/35 sm:to-black/45" />
+      <SeasonalEffects />
 
       {view !== "home" && (
       <nav className="bg-white/85 backdrop-blur-2xl border-b border-slate-900/10 sticky top-0 z-10">
