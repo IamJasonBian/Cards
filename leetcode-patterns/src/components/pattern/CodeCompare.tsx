@@ -1,9 +1,12 @@
 import { Fragment, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Check, Copy, Info } from "lucide-react";
 import { diffLines } from "../../lib/lineDiff";
 import { highlightPython } from "../../lib/pyHighlight";
 import type { TokenKind } from "../../lib/pyHighlight";
 import type { Pattern } from "../../data/patterns";
+import { useRecentSubmission } from "../../lib/recentSubmissions";
+import type { RecentSubmission } from "../../lib/recentSubmissions";
 
 const TOKEN_CLASS: Record<TokenKind, string> = {
   plain: "",
@@ -57,6 +60,10 @@ function CodePane({
   marks,
   mark,
   className = "",
+  badge,
+  detail,
+  optimal = false,
+  plain = false,
 }: {
   title: string;
   complexity?: string;
@@ -64,16 +71,33 @@ function CodePane({
   marks?: Set<number>;
   mark?: Mark;
   className?: string;
+  /** Shown next to the title, e.g. the optimality verdict. */
+  badge?: ReactNode;
+  /** A row under the header, e.g. which problem the submission is for. */
+  detail?: ReactNode;
+  /** Green frame: this code was rated optimal. */
+  optimal?: boolean;
+  /** Skip Python highlighting (the code is in another language). */
+  plain?: boolean;
 }) {
-  const lines = useMemo(() => highlightPython(code), [code]);
+  const lines = useMemo(
+    () =>
+      plain
+        ? code.split("\n").map((text) => [{ kind: "plain" as const, text }])
+        : highlightPython(code),
+    [code, plain]
+  );
   // Long complexity notes get their own row instead of being cut off in the header.
   const longComplexity = (complexity?.length ?? 0) > 36;
   return (
     <div
-      className={`min-w-0 overflow-hidden rounded-xl border border-slate-900/10 bg-slate-100/90 ${className}`}
+      className={`min-w-0 overflow-hidden rounded-xl border bg-slate-100/90 ${
+        optimal ? "border-emerald-500 ring-1 ring-emerald-500/40" : "border-slate-900/10"
+      } ${className}`}
     >
       <div className="flex items-center gap-3 border-b border-slate-900/10 px-3 py-1.5">
-        <span className="text-xs font-medium uppercase tracking-wide text-slate-600">{title}</span>
+        <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-slate-600">{title}</span>
+        {badge}
         {complexity && !longComplexity && (
           <span className="min-w-0 truncate font-mono text-xs text-slate-500">{complexity}</span>
         )}
@@ -84,6 +108,11 @@ function CodePane({
       {complexity && longComplexity && (
         <p className="border-b border-slate-900/10 px-3 py-1.5 font-mono text-xs leading-relaxed text-slate-500">
           {complexity}
+        </p>
+      )}
+      {detail && (
+        <p className="border-b border-slate-900/10 px-3 py-1.5 text-xs leading-relaxed text-slate-500">
+          {detail}
         </p>
       )}
       <pre className="overflow-x-auto font-mono text-[13px] leading-relaxed text-slate-900">
@@ -122,21 +151,53 @@ export function CodeCompare({ pattern }: { pattern: Pattern }) {
   const [tab, setTab] = useState<"reference" | "optimal">("reference");
   const hasOptimal = pattern.optimalCode.trim() !== "";
 
+  // A visitor's latest accepted run for one of this pattern's key problems
+  // takes the reference pane; they can switch back to the curated reference.
+  const recent = useRecentSubmission(pattern);
+  const [showMine, setShowMine] = useState(true);
+  const mine = recent && showMine ? recent : null;
+  const leftCode = mine ? mine.run.code : pattern.code;
+  const leftTitle = mine ? "Your submission" : "Reference";
+  const rated = mine?.rating.status === "rated" ? mine.rating.rating : null;
+  const leftProps = {
+    title: leftTitle,
+    code: leftCode,
+    badge: mine ? <RatingBadge submission={mine} /> : undefined,
+    detail: mine ? <SubmissionDetail submission={mine} /> : undefined,
+    optimal: rated?.optimal === true,
+    plain: mine !== null && mine.run.language !== "python",
+  };
+  const switchButton = recent && (
+    <button
+      type="button"
+      onClick={() => setShowMine(!showMine)}
+      className="rounded-md px-2 py-1 text-xs text-cyan-700 hover:bg-slate-900/10 transition-colors cursor-pointer"
+    >
+      {showMine ? "Show reference" : "Show my submission"}
+    </button>
+  );
+
   const diff = useMemo(
-    () => (hasOptimal ? diffLines(pattern.code, pattern.optimalCode) : null),
-    [hasOptimal, pattern.code, pattern.optimalCode]
+    () => (hasOptimal ? diffLines(leftCode, pattern.optimalCode) : null),
+    [hasOptimal, leftCode, pattern.optimalCode]
   );
   // With almost nothing in common the two are different programs, and marking
   // every line would say nothing.
   const showMarks = diff !== null && diff.shared >= 3;
 
   const sameComplexity =
-    hasOptimal && pattern.runtime !== "" && pattern.runtime === pattern.optimalRuntime;
+    !mine && hasOptimal && pattern.runtime !== "" && pattern.runtime === pattern.optimalRuntime;
+  const leftComplexity = mine
+    ? rated
+      ? `Time: ${rated.time} | Space: ${rated.space}`
+      : undefined
+    : pattern.runtime;
 
   if (!hasOptimal) {
     return (
       <div>
-        <CodePane title="Reference" complexity={pattern.runtime} code={pattern.code} />
+        {switchButton && <div className="mb-2 flex justify-end">{switchButton}</div>}
+        <CodePane {...leftProps} complexity={leftComplexity} />
         {pattern.optimalNote && <Note text={pattern.optimalNote} />}
       </div>
     );
@@ -158,7 +219,7 @@ export function CodeCompare({ pattern }: { pattern: Pattern }) {
             onClick={() => setTab("reference")}
             className={tabClass(tab === "reference")}
           >
-            Reference
+            {mine ? "Yours" : "Reference"}
           </button>
           <button
             type="button"
@@ -175,10 +236,11 @@ export function CodeCompare({ pattern }: { pattern: Pattern }) {
             {pattern.runtime} <span className="font-sans">· both versions</span>
           </span>
         )}
+        {switchButton}
         {showMarks && (
           <span className="ml-auto hidden items-center gap-3 text-xs text-slate-500 @4xl:flex">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-0.5 rounded bg-rose-500/70" /> only in reference
+              <span className="h-3 w-0.5 rounded bg-rose-500/70" /> only in {mine ? "yours" : "reference"}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-3 w-0.5 rounded bg-emerald-500" /> new in optimal
@@ -189,9 +251,8 @@ export function CodeCompare({ pattern }: { pattern: Pattern }) {
 
       <div className="grid gap-3 @4xl:grid-cols-2">
         <CodePane
-          title="Reference"
-          complexity={sameComplexity ? undefined : pattern.runtime}
-          code={pattern.code}
+          {...leftProps}
+          complexity={sameComplexity ? undefined : leftComplexity}
           marks={showMarks ? diff.removed : undefined}
           mark="removed"
           className={tab === "reference" ? "" : "hidden @4xl:block"}
@@ -208,6 +269,36 @@ export function CodeCompare({ pattern }: { pattern: Pattern }) {
 
       {pattern.optimalNote && <Note text={pattern.optimalNote} />}
     </div>
+  );
+}
+
+function RatingBadge({ submission }: { submission: RecentSubmission }) {
+  const { rating } = submission;
+  if (rating.status === "rated" && rating.rating.optimal) {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
+        <Check size={12} /> Optimal
+      </span>
+    );
+  }
+  const label =
+    rating.status === "rated" ? "Not optimal" : rating.status === "rating" ? "Rating…" : "Not rated";
+  return (
+    <span className="shrink-0 rounded-full bg-slate-900/10 px-2 py-0.5 text-xs font-medium text-slate-600">
+      {label}
+    </span>
+  );
+}
+
+function SubmissionDetail({ submission }: { submission: RecentSubmission }) {
+  const { run, rating } = submission;
+  const when = new Date(run.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return (
+    <>
+      {run.title} · {run.language} · accepted {when}
+      {rating.status === "rated" && rating.rating.reason && <> · {rating.rating.reason}</>}
+      {rating.status === "unrated" && <> · could not be rated right now</>}
+    </>
   );
 }
 

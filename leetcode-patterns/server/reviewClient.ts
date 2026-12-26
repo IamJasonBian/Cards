@@ -41,20 +41,21 @@ export function reviewLLMConfigured(): boolean {
   return Boolean(process.env.REVIEW_LLM_TOKEN);
 }
 
-export async function reviewWithLLM(input: ReviewInput): Promise<string> {
+export interface ReviewChatMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+/** One non-streaming chat turn against the review gateway. Throws ReviewUnavailable. */
+export async function chatWithReviewLLM(
+  messages: ReviewChatMessage[],
+  maxTokens: number = MAX_TOKENS
+): Promise<string> {
   const token = process.env.REVIEW_LLM_TOKEN;
   if (!token) throw new ReviewUnavailable("REVIEW_LLM_TOKEN not configured");
 
   const base = (process.env.REVIEW_LLM_URL ?? DEFAULT_URL).replace(/\/+$/, "");
   const model = process.env.REVIEW_LLM_MODEL ?? DEFAULT_MODEL;
-
-  const context = input.patterns?.length
-    ? `Likely patterns: ${input.patterns.join(", ")}.`
-    : "";
-  const problem = input.problem?.trim()
-    ? `Problem:\n${input.problem.trim()}\n\n`
-    : "";
-  const userMsg = `${problem}${context}\n\nCandidate code:\n\`\`\`\n${input.code}\n\`\`\``;
 
   let res: Response;
   try {
@@ -64,15 +65,7 @@ export async function reviewWithLLM(input: ReviewInput): Promise<string> {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({
-        model,
-        stream: false,
-        max_tokens: MAX_TOKENS,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: userMsg },
-        ],
-      }),
+      body: JSON.stringify({ model, stream: false, max_tokens: maxTokens, messages }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (e) {
@@ -85,4 +78,19 @@ export async function reviewWithLLM(input: ReviewInput): Promise<string> {
   const text = json?.content?.trim();
   if (!text) throw new ReviewUnavailable("empty response");
   return text;
+}
+
+export async function reviewWithLLM(input: ReviewInput): Promise<string> {
+  const context = input.patterns?.length
+    ? `Likely patterns: ${input.patterns.join(", ")}.`
+    : "";
+  const problem = input.problem?.trim()
+    ? `Problem:\n${input.problem.trim()}\n\n`
+    : "";
+  const userMsg = `${problem}${context}\n\nCandidate code:\n\`\`\`\n${input.code}\n\`\`\``;
+
+  return chatWithReviewLLM([
+    { role: "system", content: SYSTEM_PROMPT },
+    { role: "user", content: userMsg },
+  ]);
 }
