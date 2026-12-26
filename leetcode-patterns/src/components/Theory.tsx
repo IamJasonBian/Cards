@@ -90,6 +90,79 @@ const resources: TheoryResource[] = [
   },
 ];
 
+// ---- Review sidebar: exercises + declared functions per book section ----
+// Data comes from scripts/build-sicp-review.ts; loaded on demand per doc.
+interface ReviewSection {
+  id: string;
+  title: string;
+  page: number;
+  items: { kind: "exercise" | "function"; label: string; page: number }[];
+}
+
+const reviewLoaders: Record<string, () => Promise<{ default: unknown }>> = {
+  "sicp-js": () => import("../data/sicpReview.json"),
+};
+
+function ReviewSidebar({
+  sections,
+  page,
+  onJump,
+}: {
+  sections: ReviewSection[];
+  page: number;
+  onJump: (page: number) => void;
+}) {
+  // Current section = the last one starting at or before the open page.
+  let idx = 0;
+  sections.forEach((s, i) => {
+    if (s.page <= page) idx = i;
+  });
+  const section = sections[idx];
+  const groups = [
+    { title: "Exercises", items: section.items.filter((it) => it.kind === "exercise") },
+    { title: "Functions", items: section.items.filter((it) => it.kind === "function") },
+  ].filter((g) => g.items.length > 0);
+
+  return (
+    <aside className="order-1 lg:order-2 lg:w-60 shrink-0 max-h-48 lg:max-h-[75vh] overflow-y-auto bg-white/80 border border-slate-900/10 rounded-lg p-2 text-xs">
+      <select
+        value={idx}
+        onChange={(e) => onJump(sections[Number(e.target.value)].page)}
+        className="w-full px-1.5 py-1 bg-white border border-slate-900/10 rounded text-xs font-bold text-slate-900 cursor-pointer"
+        aria-label="Review section"
+      >
+        {sections.map((s, i) => (
+          <option key={s.id} value={i}>
+            {s.id} {s.title}
+          </option>
+        ))}
+      </select>
+      {groups.map((g) => (
+        <div key={g.title} className="mt-2">
+          <div className="px-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">
+            {g.title} · {g.items.length}
+          </div>
+          {g.items.map((it) => (
+            <button
+              key={it.label}
+              onClick={() => onJump(it.page)}
+              title={`${it.label} — p.${it.page}`}
+              className={`w-full flex items-baseline justify-between gap-2 px-1 py-0.5 rounded text-left hover:bg-cyan-50 hover:text-cyan-700 cursor-pointer ${
+                it.page === page ? "text-cyan-700" : "text-slate-700"
+              }`}
+            >
+              <span className={`truncate ${it.kind === "function" ? "font-mono text-[11px]" : ""}`}>
+                {it.label}
+              </span>
+              <span className="text-slate-400 shrink-0">{it.page}</span>
+            </button>
+          ))}
+        </div>
+      ))}
+    </aside>
+  );
+}
+
 // ---- Site deep links: #theory/{docId}/{page} ----
 function parseTheoryHash(): { docId: TheoryDocId; page: number } | null {
   const m = window.location.hash.match(/^#theory\/([a-z0-9-]+)\/(\d+)$/);
@@ -227,6 +300,12 @@ function DocReader({
   const [copied, setCopied] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const { bookmarks, deviceOnly, add, remove } = useBookmarks(doc.docId);
+  const [review, setReview] = useState<ReviewSection[] | null>(null);
+
+  useEffect(() => {
+    if (!previewOpen || review) return;
+    void reviewLoaders[doc.docId]?.().then((m) => setReview(m.default as ReviewSection[]));
+  }, [previewOpen, review, doc.docId]);
 
   // Arriving via a #theory/{docId}/{page} link: bring the opened reader into view.
   useEffect(() => {
@@ -378,14 +457,17 @@ function DocReader({
       </div>
 
       {previewOpen && (
-        <iframe
-          // Remount per page: the native viewer only reads #page=N on load.
-          key={`${doc.docId}-${page}`}
-          src={`${doc.pdfUrl}#page=${page}&zoom=page-width`}
-          title={`${doc.docId} PDF preview`}
-          loading="lazy"
-          className="mt-3 w-full h-[75vh] bg-white border border-slate-900/10"
-        />
+        <div className="mt-3 flex flex-col lg:flex-row gap-3">
+          <iframe
+            // Remount per page: the native viewer only reads #page=N on load.
+            key={`${doc.docId}-${page}`}
+            src={`${doc.pdfUrl}#page=${page}&zoom=page-width`}
+            title={`${doc.docId} PDF preview`}
+            loading="lazy"
+            className="order-2 lg:order-1 flex-1 min-w-0 h-[75vh] bg-white border border-slate-900/10"
+          />
+          {review && <ReviewSidebar sections={review} page={page} onJump={(p) => jump(p)} />}
+        </div>
       )}
     </div>
   );
