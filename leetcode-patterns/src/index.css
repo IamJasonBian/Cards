@@ -311,3 +311,37 @@ body {
     color: #82d98d;
   }
 }
+
+/* pdf.js text layer (PdfReader): invisible, selectable text over the canvas. */
+.pdfTextLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+}
+.pdfTextLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+.pdfTextLayer > :not(.markedContent),
+.pdfTextLayer .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--total-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x));
+}
+.pdfTextLayer .markedContent {
+  display: contents;
+}
+.pdfTextLayer ::selection {
+  background: rgb(0 120 255 / 0.3);
+  color: transparent;
+}
