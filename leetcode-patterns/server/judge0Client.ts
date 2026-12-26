@@ -7,12 +7,29 @@
 
 const DEFAULT_URL = process.env.JUDGE0_URL ?? "http://localhost:2358";
 const AUTH_TOKEN = process.env.JUDGE0_AUTH_TOKEN ?? "";
-const PYTHON_LANGUAGE_ID = 71; // Judge0 CE: Python 3.8.1
 const DEFAULT_CPU_LIMIT_S = 5;
+
+// Judge0 language ids, overridable per instance. Python and the older ids are
+// present on every Judge0 CE; the JavaScript and Go defaults are the current
+// CE runtimes (Node.js 22, Go 1.23) and need Judge0 CE >= 1.13.1. TypeScript
+// has no id of its own: the server strips types and runs it as JavaScript.
+function languageId(envName: string, fallback: number): number {
+  const n = Number(process.env[envName]);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+}
+export const JUDGE0_LANGUAGE_IDS = {
+  python: languageId("JUDGE0_LANG_ID_PYTHON", 71), // Python 3.8.1
+  javascript: languageId("JUDGE0_LANG_ID_JAVASCRIPT", 102), // Node.js 22.08.0
+  go: languageId("JUDGE0_LANG_ID_GO", 107), // Go 1.23.5
+} as const;
 const DEFAULT_WALL_LIMIT_S = 8;
 
 export interface Judge0SubmitOptions {
   sourceCode: string;
+  /** Judge0 language id. Defaults to Python. */
+  languageId?: number;
+  /** Abort the HTTP call after this long. Compiled languages need more. */
+  timeoutMs?: number;
   stdin?: string;
   cpuTimeLimitS?: number;
   wallTimeLimitS?: number;
@@ -36,6 +53,17 @@ export class Judge0Unavailable extends Error {
   }
 }
 
+/**
+ * The judge is up but does not run this language id. Not an outage: callers
+ * must not count it against the circuit breaker, or one unsupported language
+ * would take the working ones down with it.
+ */
+export class Judge0LanguageUnsupported extends Error {
+  constructor(public readonly languageId: number) {
+    super(`Judge0 does not support language_id ${languageId}`);
+  }
+}
+
 /** Name the upstream failure: a rejected key/subscription, a quota, or other. */
 export function describeFailure(status: number): string {
   if (status === 401 || status === 403) {
@@ -46,9 +74,14 @@ export function describeFailure(status: number): string {
 }
 
 export async function runPython(opts: Judge0SubmitOptions): Promise<Judge0Result> {
+  return runSource({ ...opts, languageId: JUDGE0_LANGUAGE_IDS.python });
+}
+
+export async function runSource(opts: Judge0SubmitOptions): Promise<Judge0Result> {
+  const langId = opts.languageId ?? JUDGE0_LANGUAGE_IDS.python;
   const url = `${DEFAULT_URL}/submissions?base64_encoded=false&wait=true`;
   const body = {
-    language_id: PYTHON_LANGUAGE_ID,
+    language_id: langId,
     source_code: opts.sourceCode,
     stdin: opts.stdin ?? "",
     cpu_time_limit: opts.cpuTimeLimitS ?? DEFAULT_CPU_LIMIT_S,
@@ -75,7 +108,7 @@ export async function runPython(opts: Judge0SubmitOptions): Promise<Judge0Result
       headers,
       body: JSON.stringify(body),
       // Function-side timeout slightly under Netlify's 10 s cap.
-      signal: AbortSignal.timeout(9_000),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 9_000),
     });
   } catch (e) {
     const cause = e instanceof Error ? e.message : String(e);
@@ -87,6 +120,11 @@ export async function runPython(opts: Judge0SubmitOptions): Promise<Judge0Result
     // Log the upstream status and message so the cause is one log read away.
     // The cause string is for logs only; callers must not show it to users.
     const upstream = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 200);
+    // 422 naming the language means "this instance cannot run that id".
+    if (res.status === 422 && /language/i.test(upstream)) {
+      console.error(`[judge0] ${new URL(DEFAULT_URL).host} rejected language_id ${langId}: ${upstream}`);
+      throw new Judge0LanguageUnsupported(langId);
+    }
     const cause = describeFailure(res.status);
     console.error(`[judge0] ${new URL(DEFAULT_URL).host} ${cause}: ${upstream}`);
     throw new Judge0Unavailable(cause);

@@ -63,6 +63,47 @@ it at the Render service instead, set two env vars:
 The anonymous user cookie is sent cross-site as `SameSite=None; Secure` (both
 hosts are https), and the API fetches use `credentials: "include"`.
 
+## Submit languages and the code judge
+
+`POST /api/submissions/run` takes `{ problemId, code, language }`; `language` is
+`python` (the default when omitted), `javascript`, `typescript` or `go`. The
+server builds one program per submission and sends it to the judge at
+`JUDGE0_URL` using the Judge0 `POST /submissions?wait=true` contract:
+
+| language | `language_id` sent | override env var | what the judge runs |
+| --- | --- | --- | --- |
+| Python | 71 | `JUDGE0_LANG_ID_PYTHON` | `python3 script.py` |
+| JavaScript | 102 (Node.js 22) | `JUDGE0_LANG_ID_JAVASCRIPT` | `node script.js` |
+| TypeScript | same as JavaScript | (none) | types are stripped on the server, then `node script.js` |
+| Go | 107 (Go 1.23) | `JUDGE0_LANG_ID_GO` | `go build main.go` then the binary |
+
+102 and 107 exist on Judge0 CE 1.13.1 and later. On an older instance set the
+env vars to 63 (Node.js 12) and 60 (Go 1.13); the generated harnesses avoid
+newer syntax, but solutions written with Go generics or `min`/`max` builtins
+will not compile there.
+
+A judge that does not run one of these ids must answer `422` with a body that
+mentions `language` (Judge0 does: `language with id N doesn't exist`). The
+server then reports "language unavailable" for that submission and leaves the
+judge circuit breaker closed, so Python keeps working. Any Judge0-compatible
+judge needs, per language: the source written to a file, compiled (Go) and run
+with no stdin, and a JSON reply with `stdout`, `stderr`, `compile_output`,
+`status.id` (3 accepted, 5 time limit, 6 compile error, anything else for a
+runtime failure). `leetcode-patterns/scripts/judge-verify/local-judge.ts` is a
+small unsandboxed reference of that contract, for local testing only.
+
+To check every problem in every language end to end:
+
+```bash
+cd leetcode-patterns
+npx tsx scripts/judge-verify/local-judge.ts &          # test only, no sandbox
+JUDGE0_URL=http://127.0.0.1:2399 npx tsx scripts/judge-verify/verify.ts --langs python,javascript,typescript,go
+```
+
+Point `JUDGE0_URL` (and `JUDGE0_AUTH_TOKEN`) at a real judge instead to check
+that one. Deploy the backend before the frontend: an older backend ignores
+`language` and would run every submission as Python.
+
 ## Health check
 
 Render polls `GET /api/health` (`healthCheckPath` in `render.yaml`) to decide

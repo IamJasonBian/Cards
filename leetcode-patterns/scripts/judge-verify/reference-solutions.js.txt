@@ -1,0 +1,46 @@
+//// two-sum
+/**
+ * @param {number[]} nums
+ * @param {number} target
+ * @return {number[]}
+ */
+var twoSum = function(nums, target) {
+    const seen = new Map();
+    for (let i = 0; i < nums.length; i++) {
+        const j = seen.get(target - nums[i]);
+        if (j !== undefined) return [j, i];
+        seen.set(nums[i], i);
+    }
+    return [];
+};
+//// valid-parentheses
+// Arrow function bound with const, and syntax newer than ES2019.
+const isValid = (s) => {
+    const pair = { ")": "(", "]": "[", "}": "{" };
+    const stack = [];
+    for (const ch of s) {
+        const open = pair[ch] ?? null;
+        if (open === null) stack.push(ch);
+        else if (stack.pop() !== open) return false;
+    }
+    return stack?.length === 0;
+};
+//// climbing-stairs
+// A class with the method is accepted too.
+class Solution {
+    climbStairs(n) {
+        let a = 1, b = 1;
+        for (let i = 2; i <= n; i++) [a, b] = [b, a + b];
+        return b;
+    }
+}
+//// set-matrix-zeroes
+/**
+ * @param {number[][]} matrix
+ * @return {void} Do not return anything, modify matrix in-place instead.
+ */
+var setZeroes = function(matrix) {
+    const rows = new Set(), cols = new Set();
+    matrix.forEach((row, r) => row.forEach((v, c) => { if (v === 0) { rows.add(r); cols.add(c); } }));
+    matrix.forEach((row, r) => row.forEach((_, c) => { if (rows.has(r) || cols.has(c)) row[c] = 0; }));
+};
