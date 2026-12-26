@@ -1,0 +1,943 @@
+//// 3sum
+func threeSum(nums []int) [][]int {
+	sort.Ints(nums)
+	out := [][]int{}
+	for i := 0; i < len(nums)-2; i++ {
+		if i > 0 && nums[i] == nums[i-1] {
+			continue
+		}
+		l, r := i+1, len(nums)-1
+		for l < r {
+			s := nums[i] + nums[l] + nums[r]
+			if s < 0 {
+				l++
+			} else if s > 0 {
+				r--
+			} else {
+				out = append(out, []int{nums[i], nums[l], nums[r]})
+				l++
+				for l < r && nums[l] == nums[l-1] {
+					l++
+				}
+			}
+		}
+	}
+	return out
+}
+//// best-time-to-buy-and-sell-stock
+func maxProfit(prices []int) int {
+	lo, best := prices[0], 0
+	for _, p := range prices {
+		if p < lo {
+			lo = p
+		}
+		if p-lo > best {
+			best = p - lo
+		}
+	}
+	return best
+}
+//// climbing-stairs
+func climbStairs(n int) int {
+	a, b := 1, 1
+	for i := 2; i <= n; i++ {
+		a, b = b, a+b
+	}
+	return b
+}
+//// coin-change
+func coinChange(coins []int, amount int) int {
+	dp := make([]int, amount+1)
+	for a := 1; a <= amount; a++ {
+		dp[a] = math.MaxInt32
+		for _, c := range coins {
+			if c <= a && dp[a-c]+1 < dp[a] {
+				dp[a] = dp[a-c] + 1
+			}
+		}
+	}
+	if dp[amount] >= math.MaxInt32 {
+		return -1
+	}
+	return dp[amount]
+}
+//// combination-sum-iv
+func combinationSum4(nums []int, target int) int {
+	dp := make([]int, target+1)
+	dp[0] = 1
+	for t := 1; t <= target; t++ {
+		for _, n := range nums {
+			if n <= t {
+				dp[t] += dp[t-n]
+			}
+		}
+	}
+	return dp[target]
+}
+//// container-with-most-water
+func maxArea(height []int) int {
+	l, r, best := 0, len(height)-1, 0
+	for l < r {
+		h := height[l]
+		if height[r] < h {
+			h = height[r]
+		}
+		if (r-l)*h > best {
+			best = (r - l) * h
+		}
+		if height[l] < height[r] {
+			l++
+		} else {
+			r--
+		}
+	}
+	return best
+}
+//// contains-duplicate
+func containsDuplicate(nums []int) bool {
+	seen := map[int]bool{}
+	for _, n := range nums {
+		if seen[n] {
+			return true
+		}
+		seen[n] = true
+	}
+	return false
+}
+//// counting-bits
+func countBits(n int) []int {
+	out := make([]int, n+1)
+	for i := 1; i <= n; i++ {
+		out[i] = out[i>>1] + i&1
+	}
+	return out
+}
+//// course-schedule
+func canFinish(numCourses int, prerequisites [][]int) bool {
+	adj := make([][]int, numCourses)
+	indeg := make([]int, numCourses)
+	for _, p := range prerequisites {
+		adj[p[1]] = append(adj[p[1]], p[0])
+		indeg[p[0]]++
+	}
+	queue := []int{}
+	for i, d := range indeg {
+		if d == 0 {
+			queue = append(queue, i)
+		}
+	}
+	seen := 0
+	for len(queue) > 0 {
+		u := queue[len(queue)-1]
+		queue = queue[:len(queue)-1]
+		seen++
+		for _, v := range adj[u] {
+			indeg[v]--
+			if indeg[v] == 0 {
+				queue = append(queue, v)
+			}
+		}
+	}
+	return seen == numCourses
+}
+//// decode-ways
+func numDecodings(s string) int {
+	next, next2 := 1, 0
+	for i := len(s) - 1; i >= 0; i-- {
+		cur := 0
+		if s[i] != '0' {
+			cur = next
+			if i+1 < len(s) && (s[i] == '1' || (s[i] == '2' && s[i+1] <= '6')) {
+				cur += next2
+			}
+		}
+		next2, next = next, cur
+	}
+	return next
+}
+//// encode-and-decode-strings
+func encode(strs []string) string {
+	var b strings.Builder
+	for _, s := range strs {
+		b.WriteString(strconv.Itoa(len([]rune(s)))) // the tests count characters, not bytes
+		b.WriteByte('#')
+		b.WriteString(s)
+	}
+	return b.String()
+}
+//// find-minimum-in-rotated-sorted-array
+func findMin(nums []int) int {
+	l, r := 0, len(nums)-1
+	for l < r {
+		m := (l + r) / 2
+		if nums[m] > nums[r] {
+			l = m + 1
+		} else {
+			r = m
+		}
+	}
+	return nums[l]
+}
+//// graph-valid-tree
+func validTree(n int, edges [][]int) bool {
+	if len(edges) != n-1 {
+		return false
+	}
+	parent := make([]int, n)
+	for i := range parent {
+		parent[i] = i
+	}
+	var find func(int) int
+	find = func(x int) int {
+		if parent[x] != x {
+			parent[x] = find(parent[x])
+		}
+		return parent[x]
+	}
+	for _, e := range edges {
+		a, b := find(e[0]), find(e[1])
+		if a == b {
+			return false
+		}
+		parent[a] = b
+	}
+	return true
+}
+//// group-anagrams
+func groupAnagrams(strs []string) [][]string {
+	groups := map[[26]int][]string{}
+	order := [][26]int{}
+	for _, s := range strs {
+		var key [26]int
+		for i := 0; i < len(s); i++ {
+			key[s[i]-'a']++
+		}
+		if _, ok := groups[key]; !ok {
+			order = append(order, key)
+		}
+		groups[key] = append(groups[key], s)
+	}
+	out := [][]string{}
+	for _, k := range order {
+		out = append(out, groups[k])
+	}
+	return out
+}
+//// house-robber-ii
+func rob(nums []int) int {
+	if len(nums) == 1 {
+		return nums[0]
+	}
+	line := func(xs []int) int {
+		take, skip := 0, 0
+		for _, n := range xs {
+			best := take
+			if skip > best {
+				best = skip
+			}
+			take, skip = skip+n, best
+		}
+		if take > skip {
+			return take
+		}
+		return skip
+	}
+	a, b := line(nums[:len(nums)-1]), line(nums[1:])
+	if a > b {
+		return a
+	}
+	return b
+}
+//// house-robber
+func rob(nums []int) int {
+	take, skip := 0, 0
+	for _, n := range nums {
+		best := take
+		if skip > best {
+			best = skip
+		}
+		take, skip = skip+n, best
+	}
+	if take > skip {
+		return take
+	}
+	return skip
+}
+//// insert-interval
+func insert(intervals [][]int, newInterval []int) [][]int {
+	out := [][]int{}
+	s, e := newInterval[0], newInterval[1]
+	placed := false
+	for _, iv := range intervals {
+		if iv[1] < s {
+			out = append(out, iv)
+		} else if iv[0] > e {
+			if !placed {
+				out = append(out, []int{s, e})
+				placed = true
+			}
+			out = append(out, iv)
+		} else {
+			if iv[0] < s {
+				s = iv[0]
+			}
+			if iv[1] > e {
+				e = iv[1]
+			}
+		}
+	}
+	if !placed {
+		out = append(out, []int{s, e})
+	}
+	return out
+}
+//// jump-game
+func canJump(nums []int) bool {
+	reach := 0
+	for i, n := range nums {
+		if i > reach {
+			return false
+		}
+		if i+n > reach {
+			reach = i + n
+		}
+	}
+	return true
+}
+//// longest-common-subsequence
+func longestCommonSubsequence(text1 string, text2 string) int {
+	prev := make([]int, len(text2)+1)
+	for i := 1; i <= len(text1); i++ {
+		cur := make([]int, len(text2)+1)
+		for j := 1; j <= len(text2); j++ {
+			if text1[i-1] == text2[j-1] {
+				cur[j] = prev[j-1] + 1
+			} else if prev[j] > cur[j-1] {
+				cur[j] = prev[j]
+			} else {
+				cur[j] = cur[j-1]
+			}
+		}
+		prev = cur
+	}
+	return prev[len(text2)]
+}
+//// longest-consecutive-sequence
+func longestConsecutive(nums []int) int {
+	set := map[int]bool{}
+	for _, n := range nums {
+		set[n] = true
+	}
+	best := 0
+	for n := range set {
+		if set[n-1] {
+			continue
+		}
+		length := 1
+		for set[n+length] {
+			length++
+		}
+		if length > best {
+			best = length
+		}
+	}
+	return best
+}
+//// longest-increasing-subsequence
+func lengthOfLIS(nums []int) int {
+	tails := []int{}
+	for _, n := range nums {
+		i := sort.SearchInts(tails, n)
+		if i == len(tails) {
+			tails = append(tails, n)
+		} else {
+			tails[i] = n
+		}
+	}
+	return len(tails)
+}
+//// longest-palindromic-substring
+func longestPalindrome(s string) string {
+	bestL, bestLen := 0, 0
+	for c := 0; c < len(s); c++ {
+		for w := 0; w <= 1; w++ {
+			l, r := c, c+w
+			for l >= 0 && r < len(s) && s[l] == s[r] {
+				l--
+				r++
+			}
+			if r-l-1 > bestLen {
+				bestLen = r - l - 1
+				bestL = l + 1
+			}
+		}
+	}
+	return s[bestL : bestL+bestLen]
+}
+//// longest-repeating-character-replacement
+func characterReplacement(s string, k int) int {
+	count := map[byte]int{}
+	l, maxF, best := 0, 0, 0
+	for r := 0; r < len(s); r++ {
+		count[s[r]]++
+		if count[s[r]] > maxF {
+			maxF = count[s[r]]
+		}
+		for r-l+1-maxF > k {
+			count[s[l]]--
+			l++
+		}
+		if r-l+1 > best {
+			best = r - l + 1
+		}
+	}
+	return best
+}
+//// longest-substring-without-repeating-characters
+func lengthOfLongestSubstring(s string) int {
+	last := map[byte]int{}
+	l, best := 0, 0
+	for r := 0; r < len(s); r++ {
+		if p, ok := last[s[r]]; ok && p >= l {
+			l = p + 1
+		}
+		last[s[r]] = r
+		if r-l+1 > best {
+			best = r - l + 1
+		}
+	}
+	return best
+}
+//// maximum-product-subarray
+func maxProduct(nums []int) int {
+	hi, lo, best := nums[0], nums[0], nums[0]
+	for _, n := range nums[1:] {
+		a, b := hi*n, lo*n
+		hi, lo = n, n
+		for _, v := range []int{a, b} {
+			if v > hi {
+				hi = v
+			}
+			if v < lo {
+				lo = v
+			}
+		}
+		if hi > best {
+			best = hi
+		}
+	}
+	return best
+}
+//// maximum-subarray
+func maxSubArray(nums []int) int {
+	cur, best := nums[0], nums[0]
+	for _, n := range nums[1:] {
+		if cur < 0 {
+			cur = n
+		} else {
+			cur += n
+		}
+		if cur > best {
+			best = cur
+		}
+	}
+	return best
+}
+//// meeting-rooms-ii
+func minMeetingRooms(intervals [][]int) int {
+	starts := make([]int, len(intervals))
+	ends := make([]int, len(intervals))
+	for i, iv := range intervals {
+		starts[i], ends[i] = iv[0], iv[1]
+	}
+	sort.Ints(starts)
+	sort.Ints(ends)
+	rooms, best, e := 0, 0, 0
+	for _, s := range starts {
+		for e < len(ends) && ends[e] <= s {
+			e++
+			rooms--
+		}
+		rooms++
+		if rooms > best {
+			best = rooms
+		}
+	}
+	return best
+}
+//// meeting-rooms
+func canAttendMeetings(intervals [][]int) bool {
+	sort.Slice(intervals, func(i, j int) bool { return intervals[i][0] < intervals[j][0] })
+	for i := 1; i < len(intervals); i++ {
+		if intervals[i][0] < intervals[i-1][1] {
+			return false
+		}
+	}
+	return true
+}
+//// merge-intervals
+func merge(intervals [][]int) [][]int {
+	sort.Slice(intervals, func(i, j int) bool { return intervals[i][0] < intervals[j][0] })
+	out := [][]int{}
+	for _, iv := range intervals {
+		if n := len(out); n > 0 && iv[0] <= out[n-1][1] {
+			if iv[1] > out[n-1][1] {
+				out[n-1][1] = iv[1]
+			}
+		} else {
+			out = append(out, []int{iv[0], iv[1]})
+		}
+	}
+	return out
+}
+//// minimum-window-substring
+func minWindow(s string, t string) string {
+	need := map[byte]int{}
+	for i := 0; i < len(t); i++ {
+		need[t[i]]++
+	}
+	missing, l, bestL, bestLen := len(t), 0, 0, -1
+	for r := 0; r < len(s); r++ {
+		if need[s[r]] > 0 {
+			missing--
+		}
+		need[s[r]]--
+		for missing == 0 {
+			if bestLen < 0 || r-l+1 < bestLen {
+				bestLen = r - l + 1
+				bestL = l
+			}
+			need[s[l]]++
+			if need[s[l]] > 0 {
+				missing++
+			}
+			l++
+		}
+	}
+	if bestLen < 0 {
+		return ""
+	}
+	return s[bestL : bestL+bestLen]
+}
+//// missing-number
+func missingNumber(nums []int) int {
+	x := len(nums)
+	for i, n := range nums {
+		x ^= i ^ n
+	}
+	return x
+}
+//// non-overlapping-intervals
+func eraseOverlapIntervals(intervals [][]int) int {
+	sort.Slice(intervals, func(i, j int) bool { return intervals[i][1] < intervals[j][1] })
+	removed := 0
+	end := math.MinInt64
+	for _, iv := range intervals {
+		if iv[0] >= end {
+			end = iv[1]
+		} else {
+			removed++
+		}
+	}
+	return removed
+}
+//// number-of-1-bits
+func hammingWeight(n int) int {
+	return bits.OnesCount64(uint64(n))
+}
+//// number-of-connected-components-in-an-undirected-graph
+func countComponents(n int, edges [][]int) int {
+	parent := make([]int, n)
+	for i := range parent {
+		parent[i] = i
+	}
+	var find func(int) int
+	find = func(x int) int {
+		if parent[x] != x {
+			parent[x] = find(parent[x])
+		}
+		return parent[x]
+	}
+	count := n
+	for _, e := range edges {
+		a, b := find(e[0]), find(e[1])
+		if a != b {
+			parent[a] = b
+			count--
+		}
+	}
+	return count
+}
+//// number-of-islands
+func numIslands(grid [][]byte) int {
+	count := 0
+	var sink func(r, c int)
+	sink = func(r, c int) {
+		if r < 0 || c < 0 || r >= len(grid) || c >= len(grid[r]) || grid[r][c] != '1' {
+			return
+		}
+		grid[r][c] = '0'
+		sink(r+1, c)
+		sink(r-1, c)
+		sink(r, c+1)
+		sink(r, c-1)
+	}
+	for r := range grid {
+		for c := range grid[r] {
+			if grid[r][c] == '1' {
+				count++
+				sink(r, c)
+			}
+		}
+	}
+	return count
+}
+//// pacific-atlantic-water-flow
+func pacificAtlantic(heights [][]int) [][]int {
+	R, C := len(heights), len(heights[0])
+	flood := func(starts [][2]int) [][]bool {
+		seen := make([][]bool, R)
+		for i := range seen {
+			seen[i] = make([]bool, C)
+		}
+		stack := append([][2]int{}, starts...)
+		for _, s := range starts {
+			seen[s[0]][s[1]] = true
+		}
+		for len(stack) > 0 {
+			p := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			for _, d := range [][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+				nr, nc := p[0]+d[0], p[1]+d[1]
+				if nr < 0 || nc < 0 || nr >= R || nc >= C || seen[nr][nc] || heights[nr][nc] < heights[p[0]][p[1]] {
+					continue
+				}
+				seen[nr][nc] = true
+				stack = append(stack, [2]int{nr, nc})
+			}
+		}
+		return seen
+	}
+	var pac, atl [][2]int
+	for r := 0; r < R; r++ {
+		pac = append(pac, [2]int{r, 0})
+		atl = append(atl, [2]int{r, C - 1})
+	}
+	for c := 0; c < C; c++ {
+		pac = append(pac, [2]int{0, c})
+		atl = append(atl, [2]int{R - 1, c})
+	}
+	p, a := flood(pac), flood(atl)
+	var out [][]int
+	for r := 0; r < R; r++ {
+		for c := 0; c < C; c++ {
+			if p[r][c] && a[r][c] {
+				out = append(out, []int{r, c})
+			}
+		}
+	}
+	return out
+}
+//// palindromic-substrings
+func countSubstrings(s string) int {
+	count := 0
+	for c := 0; c < len(s); c++ {
+		for w := 0; w <= 1; w++ {
+			l, r := c, c+w
+			for l >= 0 && r < len(s) && s[l] == s[r] {
+				count++
+				l--
+				r++
+			}
+		}
+	}
+	return count
+}
+//// product-of-array-except-self
+func productExceptSelf(nums []int) []int {
+	out := make([]int, len(nums))
+	acc := 1
+	for i, n := range nums {
+		out[i] = acc
+		acc *= n
+	}
+	acc = 1
+	for i := len(nums) - 1; i >= 0; i-- {
+		out[i] *= acc
+		acc *= nums[i]
+	}
+	return out
+}
+//// reverse-bits
+func reverseBits(n int) int {
+	return int(bits.Reverse32(uint32(n)))
+}
+//// rotate-image
+func rotate(matrix [][]int) {
+	n := len(matrix)
+	for r := 0; r < n; r++ {
+		for c := r + 1; c < n; c++ {
+			matrix[r][c], matrix[c][r] = matrix[c][r], matrix[r][c]
+		}
+	}
+	for _, row := range matrix {
+		for l, r := 0, n-1; l < r; l, r = l+1, r-1 {
+			row[l], row[r] = row[r], row[l]
+		}
+	}
+}
+//// search-in-rotated-sorted-array
+func search(nums []int, target int) int {
+	l, r := 0, len(nums)-1
+	for l <= r {
+		m := (l + r) / 2
+		if nums[m] == target {
+			return m
+		}
+		if nums[l] <= nums[m] {
+			if nums[l] <= target && target < nums[m] {
+				r = m - 1
+			} else {
+				l = m + 1
+			}
+		} else if nums[m] < target && target <= nums[r] {
+			l = m + 1
+		} else {
+			r = m - 1
+		}
+	}
+	return -1
+}
+//// set-matrix-zeroes
+func setZeroes(matrix [][]int) {
+	rows := map[int]bool{}
+	cols := map[int]bool{}
+	for r, row := range matrix {
+		for c, v := range row {
+			if v == 0 {
+				rows[r] = true
+				cols[c] = true
+			}
+		}
+	}
+	for r, row := range matrix {
+		for c := range row {
+			if rows[r] || cols[c] {
+				row[c] = 0
+			}
+		}
+	}
+}
+//// spiral-matrix
+func spiralOrder(matrix [][]int) []int {
+	out := []int{}
+	top, bottom, left, right := 0, len(matrix)-1, 0, len(matrix[0])-1
+	for top <= bottom && left <= right {
+		for c := left; c <= right; c++ {
+			out = append(out, matrix[top][c])
+		}
+		top++
+		for r := top; r <= bottom; r++ {
+			out = append(out, matrix[r][right])
+		}
+		right--
+		if top <= bottom {
+			for c := right; c >= left; c-- {
+				out = append(out, matrix[bottom][c])
+			}
+			bottom--
+		}
+		if left <= right {
+			for r := bottom; r >= top; r-- {
+				out = append(out, matrix[r][left])
+			}
+			left++
+		}
+	}
+	return out
+}
+//// sum-of-two-integers
+func getSum(a int, b int) int {
+	for b != 0 {
+		carry := (a & b) << 1
+		a ^= b
+		b = carry
+	}
+	return a
+}
+//// top-k-frequent-elements
+func topKFrequent(nums []int, k int) []int {
+	count := map[int]int{}
+	for _, n := range nums {
+		count[n]++
+	}
+	keys := make([]int, 0, len(count))
+	for n := range count {
+		keys = append(keys, n)
+	}
+	sort.Slice(keys, func(i, j int) bool { return count[keys[i]] > count[keys[j]] })
+	return keys[:k]
+}
+//// two-sum
+func twoSum(nums []int, target int) []int {
+	seen := map[int]int{}
+	for i, n := range nums {
+		if j, ok := seen[target-n]; ok {
+			return []int{j, i}
+		}
+		seen[n] = i
+	}
+	return nil
+}
+//// unique-paths
+func uniquePaths(m int, n int) int {
+	row := make([]int, n)
+	for i := range row {
+		row[i] = 1
+	}
+	for r := 1; r < m; r++ {
+		for c := 1; c < n; c++ {
+			row[c] += row[c-1]
+		}
+	}
+	return row[n-1]
+}
+//// valid-anagram
+func isAnagram(s string, t string) bool {
+	if len(s) != len(t) {
+		return false
+	}
+	count := map[rune]int{}
+	for _, ch := range s {
+		count[ch]++
+	}
+	for _, ch := range t {
+		if count[ch] == 0 {
+			return false
+		}
+		count[ch]--
+	}
+	return true
+}
+//// valid-palindrome
+func isPalindrome(s string) bool {
+	var t []rune
+	for _, ch := range strings.ToLower(s) {
+		if (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') {
+			t = append(t, ch)
+		}
+	}
+	for l, r := 0, len(t)-1; l < r; l, r = l+1, r-1 {
+		if t[l] != t[r] {
+			return false
+		}
+	}
+	return true
+}
+//// valid-parentheses
+func isValid(s string) bool {
+	pair := map[byte]byte{')': '(', ']': '[', '}': '{'}
+	stack := []byte{}
+	for i := 0; i < len(s); i++ {
+		if open, ok := pair[s[i]]; ok {
+			if len(stack) == 0 || stack[len(stack)-1] != open {
+				return false
+			}
+			stack = stack[:len(stack)-1]
+		} else {
+			stack = append(stack, s[i])
+		}
+	}
+	return len(stack) == 0
+}
+//// word-break
+func wordBreak(s string, wordDict []string) bool {
+	words := map[string]bool{}
+	for _, w := range wordDict {
+		words[w] = true
+	}
+	dp := make([]bool, len(s)+1)
+	dp[0] = true
+	for i := 1; i <= len(s); i++ {
+		for j := 0; j < i; j++ {
+			if dp[j] && words[s[j:i]] {
+				dp[i] = true
+				break
+			}
+		}
+	}
+	return dp[len(s)]
+}
+//// word-search-ii
+type trieNode struct {
+	next map[byte]*trieNode
+	word string
+	end  bool
+}
+
+func findWords(board [][]byte, words []string) []string {
+	root := &trieNode{next: map[byte]*trieNode{}}
+	for _, w := range words {
+		node := root
+		for i := 0; i < len(w); i++ {
+			if node.next[w[i]] == nil {
+				node.next[w[i]] = &trieNode{next: map[byte]*trieNode{}}
+			}
+			node = node.next[w[i]]
+		}
+		node.word, node.end = w, true
+	}
+	var out []string
+	var dfs func(r, c int, node *trieNode)
+	dfs = func(r, c int, node *trieNode) {
+		if r < 0 || c < 0 || r >= len(board) || c >= len(board[r]) || board[r][c] == '#' {
+			return
+		}
+		ch := board[r][c]
+		child := node.next[ch]
+		if child == nil {
+			return
+		}
+		if child.end {
+			out = append(out, child.word)
+			child.end = false
+		}
+		board[r][c] = '#'
+		dfs(r+1, c, child)
+		dfs(r-1, c, child)
+		dfs(r, c+1, child)
+		dfs(r, c-1, child)
+		board[r][c] = ch
+	}
+	for r := range board {
+		for c := range board[r] {
+			dfs(r, c, root)
+		}
+	}
+	return out
+}
+//// word-search
+func exist(board [][]byte, word string) bool {
+	var dfs func(r, c, i int) bool
+	dfs = func(r, c, i int) bool {
+		if i == len(word) {
+			return true
+		}
+		if r < 0 || c < 0 || r >= len(board) || c >= len(board[r]) || board[r][c] != word[i] {
+			return false
+		}
+		ch := board[r][c]
+		board[r][c] = '#'
+		ok := dfs(r+1, c, i+1) || dfs(r-1, c, i+1) || dfs(r, c+1, i+1) || dfs(r, c-1, i+1)
+		board[r][c] = ch
+		return ok
+	}
+	for r := range board {
+		for c := range board[r] {
+			if dfs(r, c, 0) {
+				return true
+			}
+		}
+	}
+	return false
+}
