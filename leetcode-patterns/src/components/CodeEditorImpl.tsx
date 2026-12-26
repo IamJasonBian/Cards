@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Annotation, Compartment, EditorState, Prec, type Extension } from "@codemirror/state";
 import { EditorView, drawSelection, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { Keyboard } from "lucide-react";
 import type { CodeEditorProps } from "./CodeEditor";
 import { EDITOR_SURFACE } from "./codeEditorSurface";
 
@@ -185,21 +186,37 @@ export default function CodeEditorImpl({ value, onChange, onSubmit, ariaLabel }:
     <div>
       <div className="flex items-center justify-end gap-2 pb-2">
         {loadError && <span className="text-[11px] text-rose-700">Couldn't load that keymap.</span>}
-        <label className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-slate-500">
-          Keys
-          <select
-            value={mode}
-            onChange={(e) => chooseMode(e.target.value as KeymapMode)}
-            data-testid="editor-keymap"
-            className="text-xs normal-case tracking-normal border border-slate-900/10 rounded-md px-2 py-1 bg-transparent text-slate-700 focus:ring-2 focus:ring-cyan-400/40 focus:outline-none"
-          >
-            {MODES.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div
+          role="radiogroup"
+          aria-label="Editor keybindings"
+          data-testid="editor-keymap"
+          className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-slate-500"
+        >
+          <Keyboard className="w-3.5 h-3.5" aria-hidden="true" />
+          <span aria-hidden="true">Keys</span>
+          <div className="flex rounded-md border border-slate-900/10 p-0.5 normal-case tracking-normal">
+            {MODES.map((m) => {
+              const selected = m.id === mode;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  data-keymap-option={m.id}
+                  onClick={() => chooseMode(m.id)}
+                  className={`rounded px-2.5 py-0.5 text-xs cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-cyan-400/40 focus:outline-none ${
+                    selected
+                      ? "bg-cyan-100 text-cyan-700 font-medium"
+                      : "text-slate-500 hover:text-slate-900"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
       <div
         ref={hostRef}
