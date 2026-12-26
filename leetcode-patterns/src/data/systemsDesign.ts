@@ -27,6 +27,8 @@ export interface Section {
 export interface Chapter {
   id: string;
   title: string;
+  /** Top-level nav heading this chapter sits under; chapters without one are listed under "Chapters". */
+  group?: string;
   /** Short line for landing cards and nav. */
   description: string;
   sourceUrl: string;
@@ -582,7 +584,8 @@ export const chapters: Chapter[] = [
   },
   {
     id: "design-chatgpt",
-    title: "Design ChatGPT",
+    title: "ChatGPT",
+    group: "Design",
     description: "Token streaming, resumable runs, GPU scheduling, tiered fairness, and context cost for an LLM chat product.",
     sourceUrl: "https://www.hellointerview.com/learn/system-design/problem-breakdowns/chatgpt",
     sections: [
@@ -690,6 +693,7 @@ export const chapters: Chapter[] = [
   {
     id: "video-recommendations",
     title: "Video Recommendations (ML)",
+    group: "Design",
     description: "Up-next recommendations: objectives, the multi-stage funnel, features, two-tower retrieval, a multitask ranker, and evaluation.",
     sourceUrl: "https://www.hellointerview.com/learn/ml-system-design/problem-breakdowns/video-recommendations",
     sections: [
@@ -820,3 +824,12 @@ export const chapters: Chapter[] = [
     ],
   },
 ];
+
+/** Chapters bucketed by their top-level heading, in first-seen order. */
+export const chapterGroups: { label: string; chapters: Chapter[] }[] = [];
+for (const chapter of chapters) {
+  const label = chapter.group ?? "Chapters";
+  const bucket = chapterGroups.find((g) => g.label === label);
+  if (bucket) bucket.chapters.push(chapter);
+  else chapterGroups.push({ label, chapters: [chapter] });
+}

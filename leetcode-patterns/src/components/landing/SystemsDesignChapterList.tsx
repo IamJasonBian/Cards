@@ -40,7 +40,7 @@ export function SystemsDesignChapterList({
               className="rounded-2xl border border-slate-900/10 bg-white/95 sm:bg-white/60 backdrop-blur-sm hover:bg-white/80 p-6 text-left transition-colors cursor-pointer flex flex-col gap-3"
             >
               <span className="text-sm font-semibold text-slate-500">
-                Chapter {i + 1} · {chapter.sections.length} sections
+                {chapter.group ?? `Chapter ${i + 1}`} · {chapter.sections.length} sections
               </span>
               <span className="text-lg font-semibold text-slate-900">{chapter.title}</span>
               <span className="text-sm text-slate-600">{chapter.description}</span>
