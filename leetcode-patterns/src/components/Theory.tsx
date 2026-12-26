@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { theoryDocs, type TheoryDoc, type TheoryDocId } from "../data/theoryBooks";
 import { apiUrl } from "../lib/api";
+import { PdfReader } from "./PdfReader";
 
 // Mirrors server/storage.ts TheoryBookmark (server code is outside the app's
 // tsconfig, so the shape is redeclared here).
@@ -301,6 +302,9 @@ function DocReader({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const { bookmarks, deviceOnly, add, remove } = useBookmarks(doc.docId);
   const [review, setReview] = useState<ReviewSection[] | null>(null);
+  const [jumpSeq, setJumpSeq] = useState(0);
+  // pdf.js reader by default; the browser-native viewer if the PDF won't load.
+  const [nativeViewer, setNativeViewer] = useState(false);
 
   useEffect(() => {
     if (!previewOpen || review) return;
@@ -316,9 +320,17 @@ function DocReader({
     const clamped = Math.min(Math.max(1, Math.round(target) || 1), doc.pages);
     setPage(clamped);
     setPageText(String(clamped));
+    setJumpSeq((n) => n + 1);
     if (openPreview) setPreviewOpen(true);
     // The address bar is itself the shareable deep link.
     window.history.replaceState(null, "", `#theory/${doc.docId}/${clamped}`);
+  }
+
+  // Reading (scrolling) moves the current page without re-jumping the reader.
+  function follow(visible: number): void {
+    setPage(visible);
+    setPageText(String(visible));
+    window.history.replaceState(null, "", `#theory/${doc.docId}/${visible}`);
   }
 
   function copyPageLink(): void {
@@ -458,14 +470,26 @@ function DocReader({
 
       {previewOpen && (
         <div className="mt-3 flex flex-col lg:flex-row gap-3">
-          <iframe
-            // Remount per page: the native viewer only reads #page=N on load.
-            key={`${doc.docId}-${page}`}
-            src={`${doc.pdfUrl}#page=${page}&zoom=page-width`}
-            title={`${doc.docId} PDF preview`}
-            loading="lazy"
-            className="order-2 lg:order-1 flex-1 min-w-0 h-[75vh] bg-white border border-slate-900/10"
-          />
+          <div className="order-2 lg:order-1 flex-1 min-w-0 flex">
+            {nativeViewer ? (
+              <iframe
+                // Remount per page: the native viewer only reads #page=N on load.
+                key={`${doc.docId}-${page}`}
+                src={`${doc.pdfUrl}#page=${page}&zoom=page-width`}
+                title={`${doc.docId} PDF preview`}
+                loading="lazy"
+                className="flex-1 min-w-0 h-[75vh] bg-white border border-slate-900/10"
+              />
+            ) : (
+              <PdfReader
+                url={doc.pdfUrl}
+                page={page}
+                jumpSeq={jumpSeq}
+                onVisiblePage={follow}
+                onError={() => setNativeViewer(true)}
+              />
+            )}
+          </div>
           {review && <ReviewSidebar sections={review} page={page} onJump={(p) => jump(p)} />}
         </div>
       )}
