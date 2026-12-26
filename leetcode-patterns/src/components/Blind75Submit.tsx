@@ -13,6 +13,7 @@ import type {
   RunResult,
 } from "../lib/problemSchema";
 import { apiUrl } from "../lib/api";
+import { CodeEditor } from "./CodeEditor";
 
 const STORAGE_PREFIX = "leetcards:submit:code:";
 const LAST_PROBLEM_KEY = "leetcards:submit:last";
@@ -181,24 +182,6 @@ export function Blind75Submit() {
     setResult(null);
   }
 
-  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Tab") {
-      e.preventDefault();
-      const target = e.currentTarget;
-      const start = target.selectionStart;
-      const end = target.selectionEnd;
-      const next = currentCode.slice(0, start) + "    " + currentCode.slice(end);
-      setCode(next);
-      setCodeSlug(slug);
-      requestAnimationFrame(() => {
-        target.selectionStart = target.selectionEnd = start + 4;
-      });
-    } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-      e.preventDefault();
-      if (!running) void submit();
-    }
-  }
-
   const sortedManifest = useMemo(() => {
     if (!manifest) return [];
     return [...manifest.problems].sort((a, b) => a.number - b.number);
@@ -339,17 +322,16 @@ export function Blind75Submit() {
       <div role="tabpanel" id="submit-tabpanel" aria-labelledby={`submit-tab-${tab}`} className="pt-4">
         {tab === "solution" && (
           <>
-            <textarea
+            <CodeEditor
               value={currentCode}
-              onChange={(e) => {
-                setCode(e.target.value);
+              onChange={(next) => {
+                setCode(next);
                 setCodeSlug(slug);
               }}
-              onKeyDown={handleKeyDown}
-              spellCheck={false}
-              aria-label="Solution code"
-              className="w-full font-mono text-sm bg-white/[0.08] text-slate-900 p-4 rounded-lg border border-slate-900/10 outline-none resize-y leading-relaxed focus:ring-2 focus:ring-cyan-400/40"
-              style={{ minHeight: 420, tabSize: 4 }}
+              onSubmit={() => {
+                if (!running) void submit();
+              }}
+              ariaLabel="Solution code"
             />
             <div className="flex items-center gap-4 pt-3">
               <span className="text-[11px] text-slate-500 font-mono">Tab indents · ⌘/Ctrl + Enter submits</span>
