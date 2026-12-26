@@ -30,7 +30,7 @@ const FAQ_ITEMS = [
 
 export function Faq() {
   return (
-    <section className="mx-auto w-full max-w-3xl px-4 sm:px-6 py-16 sm:py-24">
+    <section id="faq" className="mx-auto w-full max-w-3xl px-4 sm:px-6 py-16 sm:py-24">
       <div className="text-center mb-8">
         <div className="inline-block rounded-2xl bg-white/95 px-4 py-3 sm:bg-transparent sm:px-0 sm:py-0">
           <p className="text-sm font-semibold text-slate-500 sm:[text-shadow:_0_1px_6px_rgb(0_0_0_/_45%)]">

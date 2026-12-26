@@ -9,7 +9,7 @@ export function SystemsDesignChapterList({
   onOpenChapter: (chapterId: string) => void;
 }) {
   return (
-    <section className="mx-auto w-full max-w-5xl px-4 sm:px-6 py-16 sm:py-24">
+    <section id="study-cards" className="mx-auto w-full max-w-5xl px-4 sm:px-6 py-16 sm:py-24">
       <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-slate-500 sm:[text-shadow:_0_1px_6px_rgb(0_0_0_/_45%)]">

@@ -8,7 +8,7 @@ const featuredLists = [
 
 export function PostList({ onNavigate }: { onNavigate: (view: string) => void }) {
   return (
-    <section className="mx-auto w-full max-w-5xl px-4 sm:px-6 py-16 sm:py-24">
+    <section id="lists" className="mx-auto w-full max-w-5xl px-4 sm:px-6 py-16 sm:py-24">
       <div className="mb-6 flex items-baseline justify-between">
         <h2 className="rounded-xl bg-white/95 px-3 py-1 sm:bg-transparent sm:px-0 sm:py-0 text-2xl sm:text-3xl font-bold text-slate-900 sm:[text-shadow:_0_1px_6px_rgb(0_0_0_/_45%)]">
           Popular lists

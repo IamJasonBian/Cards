@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, ExternalLink, Network, Plus, Trash2 } from "lucide-react";
 import { chapterGroups, chapters, type Chapter, type NoteImage } from "../data/systemsDesign";
 import diagramManifest from "../data/systemsDesignDiagrams.json";
+import { pushHash } from "../lib/hashRoute";
 
 // eslint-disable-next-line react-refresh/only-export-components -- hash parser shared with App routing
 export function parseSystemsDesignChapterId(hash: string): string | null {
@@ -10,6 +11,11 @@ export function parseSystemsDesignChapterId(hash: string): string | null {
   const id = m[1];
   if (!id) return chapters[0].id;
   return chapters.some((c) => c.id === id) ? id : chapters[0].id;
+}
+
+/** Section id from `#systems-design/<chapterId>/<sectionId>`, or null. */
+function sectionIdFromHash(hash: string): string | null {
+  return /^#systems-design\/[a-z0-9-]+\/([a-z0-9-]+)/.exec(hash)?.[1] ?? null;
 }
 
 function chapterFromId(id: string): Chapter {
@@ -197,6 +203,8 @@ export function SystemsDesign({ initialChapterId }: { initialChapterId?: string 
   );
   const [drafts, setDrafts] = useState<Record<string, SectionState[]>>({});
   const [remote, setRemote] = useState<Record<string, SectionState[]> | null>(null);
+  // Section a deep link points at; cleared once the reader picks another chapter.
+  const [linkedSection, setLinkedSection] = useState(() => sectionIdFromHash(window.location.hash));
   const chapter = chapterFromId(chapterId);
   const staticSections = useMemo(() => fromStatic(chapter), [chapter]);
   const sections = drafts[chapterId] ?? remote?.[chapterId] ?? staticSections;
@@ -213,7 +221,9 @@ export function SystemsDesign({ initialChapterId }: { initialChapterId?: string 
   useEffect(() => {
     const onHash = () => {
       const next = parseSystemsDesignChapterId(window.location.hash);
-      if (next) setChapterId(next);
+      if (!next) return;
+      setChapterId(next);
+      setLinkedSection(sectionIdFromHash(window.location.hash));
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -241,9 +251,20 @@ export function SystemsDesign({ initialChapterId }: { initialChapterId?: string 
     };
   }, []);
 
+  // Bring the linked section into view, and again once the fetched outline replaces the bundled one.
+  useEffect(() => {
+    if (linkedSection) document.getElementById(`sd-${linkedSection}`)?.scrollIntoView({ block: "start" });
+  }, [linkedSection, chapterId, remote]);
+
   function selectChapter(id: string) {
     setChapterId(id);
-    window.history.replaceState(null, "", `#systems-design/${id}`);
+    setLinkedSection(null);
+    pushHash(`#systems-design/${id}`);
+  }
+
+  function selectSection(id: string) {
+    window.history.replaceState(null, "", `#systems-design/${chapterId}/${id}`);
+    document.getElementById(`sd-${id}`)?.scrollIntoView({ behavior: "smooth" });
   }
 
   function commit(next: SectionState[]) {
@@ -296,9 +317,7 @@ export function SystemsDesign({ initialChapterId }: { initialChapterId?: string 
                   {sections.map((s) => (
                     <button
                       key={s.id}
-                      onClick={() =>
-                        document.getElementById(`sd-${s.id}`)?.scrollIntoView({ behavior: "smooth" })
-                      }
+                      onClick={() => selectSection(s.id)}
                       className="block w-full text-left px-3 py-1 text-xs text-slate-600 hover:text-cyan-700 truncate cursor-pointer transition-colors"
                     >
                       {s.title}
