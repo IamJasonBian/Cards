@@ -5,7 +5,7 @@ export type FlashcardTag =
   | "array"
   | "dp"
   | "heap"
-  | "str";
+  | "stack";
 
 export type VizKind =
   | "two-pointers"
@@ -21,7 +21,14 @@ export type VizKind =
   | "bfs-layer"
   | "floyds-cycle"
   | "stack-match"
-  | "reverse-linked-list";
+  | "reverse-linked-list"
+  | "sum-of-distances";
+
+/** A problem that is split across several cards. */
+export interface FlashcardProblem {
+  title: string;
+  url: string;
+}
 
 export interface Flashcard {
   id: string;
@@ -31,7 +38,14 @@ export interface Flashcard {
   code: string;
   note: string;
   viz?: VizKind;
+  /** Cards sharing the same problem object are grouped together; keep them adjacent. */
+  problem?: FlashcardProblem;
 }
+
+const SUM_OF_DISTANCES: FlashcardProblem = {
+  title: "834. Sum of Distances in Tree",
+  url: "https://leetcode.com/problems/sum-of-distances-in-tree/",
+};
 
 export const flashcards: Flashcard[] = [
   {
@@ -424,6 +438,68 @@ def bisect_left(nums, target):
     viz: "coin-change",
   },
   {
+    id: "sum-of-distances-subtree",
+    tag: "dp",
+    q: "Tree DP: subtree size and distance sum",
+    hint: "what does each child hand to its parent?",
+    code: `# order: nodes from the root, parents before children
+# count[v] = nodes in v's subtree (v included)
+# ans[v]   = distance from v to all nodes in its subtree
+count, ans = [1] * n, [0] * n
+for v in reversed(order[1:]):      # children first
+    p = parent[v]
+    count[p] += count[v]
+    ans[p] += ans[v] + count[v]`,
+    note: "Crossing the edge p-v adds 1 to each of the count[v] distances. Afterwards only ans[root] covers the whole tree.",
+    viz: "sum-of-distances",
+    problem: SUM_OF_DISTANCES,
+  },
+  {
+    id: "sum-of-distances-reroot",
+    tag: "dp",
+    q: "Rerooting: get ans[child] from ans[parent]",
+    hint: "who gets closer, who gets farther?",
+    code: `# Move the root across the edge p -> v:
+#   count[v] nodes on v's side get 1 closer
+#   n - count[v] other nodes get 1 farther
+for v in order[1:]:                # parents first
+    p = parent[v]
+    ans[v] = ans[p] - count[v] + (n - count[v])`,
+    note: "Each move is O(1), so one top-down pass gives every node's answer. Parents must be final before their children.",
+    viz: "sum-of-distances",
+    problem: SUM_OF_DISTANCES,
+  },
+  {
+    id: "sum-of-distances-solution",
+    tag: "dp",
+    q: "Sum of distances in tree: full solution",
+    hint: "one pass up, one pass down, O(n)",
+    code: `def sum_of_distances_in_tree(n, edges):
+    graph = [[] for _ in range(n)]
+    for a, b in edges:
+        graph[a].append(b)
+        graph[b].append(a)
+
+    parent, order = [-1] * n, [0]
+    for u in order:                # order grows as we go
+        for v in graph[u]:
+            if v != parent[u]:
+                parent[v] = u
+                order.append(v)
+
+    count, ans = [1] * n, [0] * n
+    for v in reversed(order[1:]):  # up: subtree sums
+        p = parent[v]
+        count[p] += count[v]
+        ans[p] += ans[v] + count[v]
+    for v in order[1:]:            # down: reroot
+        ans[v] = ans[parent[v]] - count[v] + (n - count[v])
+    return ans`,
+    note: "A BFS from every node is O(n^2). The explicit order avoids Python's recursion limit on long paths.",
+    viz: "sum-of-distances",
+    problem: SUM_OF_DISTANCES,
+  },
+  {
     id: "k-largest",
     tag: "heap",
     q: "K largest elements / top-K",
@@ -467,7 +543,7 @@ def merge_k_lists(lists):
   },
   {
     id: "valid-parens",
-    tag: "str",
+    tag: "stack",
     q: "Valid parentheses / stack matching",
     hint: "push open, match on close",
     code: `def is_valid(s):
@@ -486,7 +562,7 @@ def merge_k_lists(lists):
   },
   {
     id: "anagram-freq",
-    tag: "str",
+    tag: "array",
     q: "Anagram / character frequency",
     hint: "Counter or array[26]",
     code: `from collections import Counter
@@ -510,7 +586,7 @@ def freq(s):
   },
   {
     id: "implement-trie",
-    tag: "str",
+    tag: "tree",
     q: "Implement trie",
     hint: "TrieNode with children dict + is_end",
     code: `class TrieNode:
@@ -551,7 +627,7 @@ export const flashcardTags: FlashcardTag[] = [
   "array",
   "dp",
   "heap",
-  "str",
+  "stack",
 ];
 
 export const tagStyles: Record<FlashcardTag, string> = {
@@ -561,5 +637,5 @@ export const tagStyles: Record<FlashcardTag, string> = {
   array: "bg-blue-50 text-blue-700 border border-blue-200",
   dp: "bg-lime-50 text-lime-700 border border-lime-200",
   heap: "bg-amber-50 text-amber-700 border border-amber-200",
-  str: "bg-pink-50 text-pink-700 border border-pink-200",
+  stack: "bg-pink-50 text-pink-700 border border-pink-200",
 };

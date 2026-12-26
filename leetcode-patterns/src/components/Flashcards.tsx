@@ -5,6 +5,7 @@ import {
   flashcardTags,
   tagStyles,
   type Flashcard,
+  type FlashcardProblem,
   type FlashcardTag,
   type VizKind,
 } from "../data/flashcards";
@@ -33,6 +34,23 @@ interface Stats {
 }
 
 type Mode = "all" | "due";
+
+interface CardGroup {
+  problem: FlashcardProblem | null;
+  items: { card: Flashcard; index: number }[];
+}
+
+/** Split cards into runs that share a problem, keeping each card's position in the pool. */
+function groupByProblem(cards: Flashcard[]): CardGroup[] {
+  const groups: CardGroup[] = [];
+  cards.forEach((card, index) => {
+    const problem = card.problem ?? null;
+    const last = groups[groups.length - 1];
+    if (last && last.problem === problem) last.items.push({ card, index });
+    else groups.push({ problem, items: [{ card, index }] });
+  });
+  return groups;
+}
 
 function formatInterval(days: number): string {
   if (days < 1 / 24) return `${Math.max(1, Math.round(days * 24 * 60))}m`;
@@ -105,18 +123,26 @@ export function Flashcards() {
     void refreshReviews();
   }, [refreshReviews]);
 
-  const pool = useMemo<Flashcard[]>(() => {
-    let base = flashcards;
-    if (activeTag !== "all") base = base.filter((c) => c.tag === activeTag);
-    if (mode === "due") {
-      const now = Date.now();
-      base = base.filter((c) => {
-        const r = reviews[c.id];
-        return !r || r.due <= now;
-      });
-    }
-    return base;
-  }, [activeTag, mode, reviews]);
+  // Cards the current mode allows, across every tag. The pill counts come from here.
+  const available = useMemo<Flashcard[]>(() => {
+    if (mode === "all") return flashcards;
+    const now = Date.now();
+    return flashcards.filter((c) => {
+      const r = reviews[c.id];
+      return !r || r.due <= now;
+    });
+  }, [mode, reviews]);
+
+  const pool = useMemo<Flashcard[]>(
+    () => (activeTag === "all" ? available : available.filter((c) => c.tag === activeTag)),
+    [activeTag, available]
+  );
+
+  const selectTag = (tag: FlashcardTag | "all") => {
+    setActiveTag(tag);
+    setFlipped(false);
+    setIdx(0);
+  };
 
   useEffect(() => {
     if (idx >= pool.length) setIdx(0);
@@ -224,35 +250,72 @@ export function Flashcards() {
         </button>
         <div className="w-px h-5 bg-slate-900/10 mx-1" />
         <button
-          onClick={() => {
-            setActiveTag("all");
-            setIdx(0);
-          }}
+          onClick={() => selectTag("all")}
           className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
             activeTag === "all"
               ? "bg-cyan-100 text-cyan-700 border-cyan-500/30"
               : "bg-slate-100/90 sm:bg-slate-100/70 text-slate-500 border-slate-900/10 hover:bg-slate-900/5"
           }`}
         >
-          all
+          all <span className="opacity-60 tabular-nums">{available.length}</span>
         </button>
         {flashcardTags.map((t) => (
           <button
             key={t}
-            onClick={() => {
-              setActiveTag(activeTag === t ? "all" : t);
-              setIdx(0);
-            }}
+            onClick={() => selectTag(activeTag === t ? "all" : t)}
+            aria-pressed={activeTag === t}
             className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
               activeTag === t
                 ? tagStyles[t]
                 : "bg-slate-100/90 sm:bg-slate-100/70 text-slate-500 border-slate-900/10 hover:bg-slate-900/5"
             }`}
           >
-            {t}
+            {t}{" "}
+            <span className="opacity-60 tabular-nums">
+              {available.filter((c) => c.tag === t).length}
+            </span>
           </button>
         ))}
       </div>
+
+      {/* Cards held by the selected pill */}
+      {activeTag !== "all" && pool.length > 0 && (
+        <div className="mb-4 rounded-2xl border border-slate-900/10 bg-white/85 sm:bg-white/65 backdrop-blur-2xl p-3 flex flex-col gap-3">
+          {groupByProblem(pool).map((group) => (
+            <div key={group.items[0].card.id}>
+              {group.problem && (
+                <a
+                  href={group.problem.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-block mb-1.5 text-xs font-medium text-slate-500 hover:text-cyan-700 hover:underline"
+                >
+                  {group.problem.title} ↗
+                </a>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {group.items.map(({ card: c, index }) => (
+                  <button
+                    key={c.id}
+                    onClick={() => {
+                      setFlipped(false);
+                      setIdx(index);
+                    }}
+                    aria-current={index === idx ? "true" : undefined}
+                    className={`px-3 py-1.5 rounded-xl text-xs text-left font-medium transition-colors cursor-pointer ${
+                      index === idx
+                        ? tagStyles[c.tag]
+                        : "border border-slate-900/10 text-slate-700 hover:bg-slate-900/5"
+                    }`}
+                  >
+                    {c.q}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Card */}
       {card ? (
@@ -280,6 +343,9 @@ export function Flashcards() {
                 >
                   {card.tag}
                 </span>
+                {card.problem && (
+                  <p className="text-xs text-slate-500 text-center mb-1">{card.problem.title}</p>
+                )}
                 <h2 className="text-2xl font-semibold text-slate-900 text-center mb-2">
                   {card.q}
                 </h2>
@@ -391,8 +457,7 @@ export function Flashcards() {
           <button
             onClick={() => {
               setMode("all");
-              setActiveTag("all");
-              setIdx(0);
+              selectTag("all");
             }}
             className="text-cyan-600 hover:underline cursor-pointer"
           >
