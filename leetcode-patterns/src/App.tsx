@@ -18,23 +18,20 @@ import { SystemsDesign } from "./components/SystemsDesign";
 import { Blind75Submit } from "./components/Blind75Submit";
 import { Landing } from "./components/Landing";
 import { Donate } from "./components/Donate";
+import { parseRoute, pushHash, type LandingSection, type View } from "./lib/hashRoute";
 import {
   fetchRandomWallpaper,
   getPreloadedWallpaper,
   prefetchNextWallpaper,
 } from "./lib/wallpaper";
 
-type View =
-  | "home"
-  | "submit"
-  | "patterns"
-  | "speed-apps"
-  | "interview-binaries"
-  | "popular-lists"
-  | "flashcards"
-  | "interview-drill"
-  | "theory"
-  | "systems-design";
+/** Pattern id from `#patterns/<id>`, or null. */
+function patternIdFromHash(hash: string): number | null {
+  const route = parseRoute(hash);
+  if (route.view !== "patterns" || !route.rest[0]) return null;
+  const id = Number(route.rest[0]);
+  return patterns.some((p) => p.id === id) ? id : null;
+}
 
 function getRelatedProblems(
   selected: Pattern,
@@ -69,53 +66,48 @@ const isExperimental = (v: View): v is ExperimentalView =>
   (EXPERIMENTAL_VIEWS as readonly string[]).includes(v);
 
 function App() {
-  // Default landing = the Blind 75 submit view (Two Sum). An explicit URL hash
-  // still wins on mount via this lazy initializer (#patterns is a way out of the
-  // default Submit view for users who bookmarked the old landing).
-  const [view, setView] = useState<View>(() => {
-    // #theory also matches deep links like #theory/sicp-js/33 (page bookmarks).
-    if (window.location.hash.startsWith("#theory")) return "theory";
-    if (window.location.hash.startsWith("#systems-design")) return "systems-design";
-    switch (window.location.hash) {
-      case "#submit":
-        return "submit";
-      case "#interview-binaries":
-        return "interview-binaries";
-      case "#popular-lists":
-        return "popular-lists";
-      case "#flashcards":
-        return "flashcards";
-      case "#interview-drill":
-        return "interview-drill";
-      case "#patterns":
-        return "patterns";
-      default:
-        return "home";
-    }
-  });
+  // The URL hash is the route: `#<view>` (plus view-owned sub-paths) or a
+  // landing section id. No hash, or one we do not know, is the landing page.
+  const [view, setView] = useState<View>(() => parseRoute(window.location.hash).view);
+  const [landingSection, setLandingSection] = useState<LandingSection | null>(
+    () => parseRoute(window.location.hash).landingSection
+  );
   // Repeat visits render the wallpaper prefetched by the previous visit
   // synchronously — zero network round trips before the background paints.
   const [wallpaper, setWallpaper] = useState<string | null>(getPreloadedWallpaper);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [experimentalOpen, setExperimentalOpen] = useState(false);
   const experimentalRef = useRef<HTMLDivElement | null>(null);
-  const [selectedPatternId, setSelectedPatternId] = useState<number | null>(
-    null
+  const [selectedPatternId, setSelectedPatternId] = useState<number | null>(() =>
+    patternIdFromHash(window.location.hash)
   );
-  const [relatedProblems, setRelatedProblems] = useState<Problem[]>([]);
+  const [relatedProblems, setRelatedProblems] = useState<Problem[]>(() => {
+    const pattern = patterns.find((p) => p.id === patternIdFromHash(window.location.hash));
+    return pattern ? getRelatedProblems(pattern, patterns, 5) : [];
+  });
   const [systemsDesignChapter, setSystemsDesignChapter] = useState<string | null>(
     () => /^#systems-design\/([a-z0-9-]+)/.exec(window.location.hash)?.[1] ?? null
   );
 
-  function openSystemsDesign(chapterId?: string) {
+  const [theoryLink, setTheoryLink] = useState("");
+
+  // In-app navigation. Clicking the view you are already on keeps its sub-path
+  // (chapter, list, page); Patterns is the exception: it returns to the index.
+  function go(next: View) {
+    setExperimentalOpen(false);
+    if (next === view && next !== "patterns") return;
     clearSelection();
-    setSystemsDesignChapter(chapterId ?? null);
+    setLandingSection(null);
+    if (next === "systems-design") setSystemsDesignChapter(null);
+    setView(next);
+    pushHash(next === "home" ? "" : `#${next}`);
+  }
+
+  function openSystemsDesign(chapterId: string) {
+    clearSelection();
+    setSystemsDesignChapter(chapterId);
     setView("systems-design");
-    window.history.replaceState(
-      null,
-      "",
-      chapterId ? `#systems-design/${chapterId}` : "#systems-design"
-    );
+    pushHash(`#systems-design/${chapterId}`);
   }
 
   // Fetch a random nature wallpaper on startup for the abyss backdrop (first
@@ -141,6 +133,7 @@ function App() {
     const pattern = patterns.find((p) => p.id === id)!;
     setSelectedPatternId(id);
     setRelatedProblems(getRelatedProblems(pattern, patterns, 5));
+    pushHash(`#patterns/${id}`);
   }
 
   function rotateRelatedProblems() {
@@ -172,31 +165,31 @@ function App() {
     };
   }, [experimentalOpen]);
 
-  // Update URL hash when view changes
+  // Follow the hash when it changes under us: back/forward, or an edited URL.
+  // An unknown hash falls back to the landing page with a clean URL.
   useEffect(() => {
-    const hashable: Record<View, string | null> = {
-      home: null, // default — leave URL clean
-      submit: null,
-      patterns: null,
-      "speed-apps": null,
-      "interview-binaries": "#interview-binaries",
-      "popular-lists": "#popular-lists",
-      flashcards: "#flashcards",
-      "interview-drill": "#interview-drill",
-      theory: "#theory",
-      "systems-design": "#systems-design",
-    };
-    const target = hashable[view];
-    if (target) {
-      // startsWith keeps view-owned deep paths (#theory/{docId}/{page}) intact
-      // instead of truncating them back to the bare view hash on mount.
-      if (!window.location.hash.startsWith(target)) {
-        window.history.replaceState(null, "", target);
+    function dropUnknownHash() {
+      if (!parseRoute(window.location.hash).known) {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
       }
-    } else if (window.location.hash) {
-      window.history.replaceState(null, "", window.location.pathname);
     }
-  }, [view]);
+    function sync() {
+      dropUnknownHash();
+      const route = parseRoute(window.location.hash);
+      const patternId = patternIdFromHash(window.location.hash);
+      const pattern = patterns.find((p) => p.id === patternId);
+      setView(route.view);
+      setLandingSection(route.landingSection);
+      setSelectedPatternId(patternId);
+      setRelatedProblems(pattern ? getRelatedProblems(pattern, patterns, 5) : []);
+      if (route.view === "systems-design") setSystemsDesignChapter(route.rest[0] ?? null);
+      // Theory reads its #theory/<docId>/<page> link on mount, so remount it on a new one.
+      if (route.view === "theory") setTheoryLink(window.location.hash);
+    }
+    dropUnknownHash();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
 
   return (
     <div className="min-h-screen">
@@ -210,14 +203,14 @@ function App() {
       <nav className="bg-white/85 backdrop-blur-2xl border-b border-slate-900/10 sticky top-0 z-10">
         <div className="flex flex-wrap items-center justify-center gap-1 px-3 py-2">
             <button
-              onClick={() => { setView("home"); clearSelection(); }}
+              onClick={() => go("home")}
               className="flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-900/10 cursor-pointer transition-colors"
             >
               <Code size={16} className="text-cyan-700" />
               Home
             </button>
             <button
-              onClick={() => { setView("patterns"); clearSelection(); }}
+              onClick={() => go("patterns")}
               className={`flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
                 view === "patterns"
                   ? "bg-cyan-100 text-cyan-700"
@@ -227,7 +220,7 @@ function App() {
               Patterns
             </button>
             <button
-              onClick={() => { setView("speed-apps"); clearSelection(); }}
+              onClick={() => go("speed-apps")}
               className={`flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
                 view === "speed-apps"
                   ? "bg-cyan-100 text-cyan-700"
@@ -238,7 +231,7 @@ function App() {
               Speed Apps
             </button>
             <button
-              onClick={() => { setView("popular-lists"); clearSelection(); }}
+              onClick={() => go("popular-lists")}
               className={`flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
                 view === "popular-lists"
                   ? "bg-cyan-100 text-cyan-700"
@@ -249,7 +242,7 @@ function App() {
               Popular Lists
             </button>
             <button
-              onClick={() => openSystemsDesign()}
+              onClick={() => go("systems-design")}
               className={`flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
                 view === "systems-design"
                   ? "bg-cyan-100 text-cyan-700"
@@ -282,7 +275,7 @@ function App() {
                 >
                   <button
                     role="menuitem"
-                    onClick={() => { setView("submit"); clearSelection(); setExperimentalOpen(false); }}
+                    onClick={() => go("submit")}
                     className={`w-full flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm cursor-pointer transition-colors ${
                       view === "submit" ? "bg-cyan-50 text-cyan-700" : "text-slate-700 hover:bg-slate-900/5"
                     }`}
@@ -292,7 +285,7 @@ function App() {
                   </button>
                   <button
                     role="menuitem"
-                    onClick={() => { setView("flashcards"); clearSelection(); setExperimentalOpen(false); }}
+                    onClick={() => go("flashcards")}
                     className={`w-full flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm cursor-pointer transition-colors ${
                       view === "flashcards" ? "bg-cyan-50 text-cyan-700" : "text-slate-700 hover:bg-slate-900/5"
                     }`}
@@ -302,7 +295,7 @@ function App() {
                   </button>
                   <button
                     role="menuitem"
-                    onClick={() => { setView("interview-drill"); clearSelection(); setExperimentalOpen(false); }}
+                    onClick={() => go("interview-drill")}
                     className={`w-full flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm cursor-pointer transition-colors ${
                       view === "interview-drill" ? "bg-cyan-50 text-cyan-700" : "text-slate-700 hover:bg-slate-900/5"
                     }`}
@@ -312,7 +305,7 @@ function App() {
                   </button>
                   <button
                     role="menuitem"
-                    onClick={() => { setView("theory"); clearSelection(); setExperimentalOpen(false); }}
+                    onClick={() => go("theory")}
                     className={`w-full flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm cursor-pointer transition-colors ${
                       view === "theory" ? "bg-cyan-50 text-cyan-700" : "text-slate-700 hover:bg-slate-900/5"
                     }`}
@@ -329,15 +322,9 @@ function App() {
 
       {view === "home" ? (
         <Landing
-          onNavigate={(v) => {
-            if (v === "systems-design") {
-              openSystemsDesign();
-              return;
-            }
-            setView(v);
-            clearSelection();
-          }}
-          onOpenSystemsChapter={(id) => openSystemsDesign(id)}
+          section={landingSection}
+          onNavigate={go}
+          onOpenSystemsChapter={openSystemsDesign}
         />
       ) : (
       <div className="flex">
@@ -363,14 +350,14 @@ function App() {
           ) : view === "interview-drill" ? (
             <InterviewDrill />
           ) : view === "theory" ? (
-            <Theory />
+            <Theory key={theoryLink} />
           ) : view === "systems-design" ? (
             <SystemsDesign initialChapterId={systemsDesignChapter} />
           ) : selectedPattern ? (
             <PracticeSetView
               pattern={selectedPattern}
               relatedProblems={relatedProblems}
-              onBack={clearSelection}
+              onBack={() => go("patterns")}
               onRotate={rotateRelatedProblems}
             />
           ) : (

@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 
 export function SplitFeature({ onNavigate }: { onNavigate: (view: string) => void }) {
   return (
-    <section className="mx-auto w-full max-w-5xl px-4 sm:px-6 py-16 sm:py-24">
+    <section id="judge" className="mx-auto w-full max-w-5xl px-4 sm:px-6 py-16 sm:py-24">
       <div className="rounded-3xl border border-slate-900/10 bg-white/95 sm:bg-transparent sm:bg-gradient-to-b sm:from-[#1c1c1e]/85 sm:to-[#1c1c1e]/60 backdrop-blur-sm p-8 sm:p-14 text-center">
         <p className="text-sm font-semibold text-slate-500">
           Instant feedback

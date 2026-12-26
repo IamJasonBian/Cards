@@ -29,7 +29,7 @@ const blocks: FeatureBlock[] = [
 
 export function FeatureGrid({ onNavigate }: { onNavigate: (view: string) => void }) {
   return (
-    <section>
+    <section id="features">
       <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 pt-16 sm:pt-24 pb-8 text-center">
         <h2 className="inline-block rounded-xl bg-white/95 px-4 py-2 text-3xl sm:bg-transparent sm:px-0 sm:py-0 sm:text-4xl font-bold tracking-tight text-slate-900 sm:[text-shadow:_0_1px_6px_rgb(0_0_0_/_45%)]">
           Everything in one place
