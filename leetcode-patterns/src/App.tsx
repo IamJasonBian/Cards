@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { Fragment, useState, useEffect, useRef } from "react";
 import { BookOpen, ChevronDown, Code, Filter, FlaskConical, Layers, Network, Play, Sigma, Zap } from "lucide-react";
 import { patterns, tags } from "./data/patterns";
 import type { Pattern, Problem } from "./data/patterns";
@@ -6,6 +6,9 @@ import { PatternCard } from "./components/PatternCard";
 import { InterviewChecklist } from "./components/InterviewChecklist";
 import { DSReference } from "./components/DSReference";
 import { PatternSidebar } from "./components/PatternSidebar";
+import { LeetcodeConnect } from "./components/pattern/LeetcodeConnect";
+import { PatternsFooter } from "./components/pattern/PatternsFooter";
+import { ProgressProvider } from "./components/pattern/ProgressProvider";
 import { PracticeSetView } from "./components/PracticeSetView";
 import { WordHunt } from "./components/WordHunt";
 import { InterviewBinaries } from "./components/InterviewBinaries";
@@ -191,6 +194,10 @@ function App() {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
+  // Per-visitor progress (LeetCode sync, solved ticks) is only loaded on the
+  // Patterns view, which is the only place it is shown.
+  const ProgressShell = view === "patterns" ? ProgressProvider : Fragment;
+
   return (
     <div className="min-h-screen">
       <div
@@ -327,6 +334,7 @@ function App() {
           onOpenSystemsChapter={openSystemsDesign}
         />
       ) : (
+      <ProgressShell>
       <div className="flex">
         {view === "patterns" && (
           <PatternSidebar
@@ -362,6 +370,8 @@ function App() {
             />
           ) : (
             <>
+              <LeetcodeConnect />
+
               <RandomProblem />
 
               <div className="flex items-center gap-2 mb-6">
@@ -407,14 +417,12 @@ function App() {
 
               <Donate />
 
-              <footer className="mt-12 pb-8 text-center text-xs text-slate-500">
-                639 problems solved | Python3 | Data from LeetCode via
-                alfa-leetcode-api and neetcode-gh
-              </footer>
+              <PatternsFooter />
             </>
           )}
         </main>
       </div>
+      </ProgressShell>
       )}
     </div>
   );

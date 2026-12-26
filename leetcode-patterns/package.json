@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "server": "tsx watch server/index.ts",
-    "build": "tsc -b && vite build",
+    "check-patterns": "tsx scripts/check-patterns.ts",
+    "build": "npm run check-patterns && tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "fetch-problems": "tsx scripts/fetch-problems.ts",

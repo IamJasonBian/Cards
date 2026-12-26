@@ -56,6 +56,16 @@ export interface TheoryBookmark {
   createdAt: number; // epoch ms
 }
 
+// ---- Patterns page progress ----
+// Per-visitor state for the Patterns page: the LeetCode username they chose to
+// sync (public profile only, never a credential) and the problems they ticked
+// as solved by hand. One small JSON document per user.
+export interface PatternProgress {
+  leetcodeUsername: string | null;
+  solved: string[];   // problem slugs ticked manually
+  updatedAt: number;  // epoch ms
+}
+
 export interface Storage {
   getReview(userId: string, cardId: string): Promise<ReviewState | null>;
   saveReview(userId: string, state: ReviewState): Promise<void>;
@@ -72,6 +82,9 @@ export interface Storage {
   listBookmarks?(userId: string, docId: string): Promise<TheoryBookmark[]>;
   saveBookmark?(userId: string, bookmark: TheoryBookmark): Promise<void>;
   deleteBookmark?(userId: string, docId: string, bookmarkId: string): Promise<void>;
+  // Patterns page progress (optional; callers fall back to client-only state).
+  getPatternProgress?(userId: string): Promise<PatternProgress | null>;
+  savePatternProgress?(userId: string, progress: PatternProgress): Promise<void>;
 }
 
 // ---- In-memory + JSON-backed store (single-user dev default) ----
@@ -79,6 +92,7 @@ interface PersistedShape {
   reviews?: Record<string, Record<string, ReviewState>>;
   submissions?: Record<string, Submission[]>;
   bookmarks?: Record<string, TheoryBookmark[]>;
+  patternProgress?: Record<string, PatternProgress>;
 }
 
 export class InMemoryStore implements Storage {
@@ -86,6 +100,7 @@ export class InMemoryStore implements Storage {
   private reviews = new Map<string, Map<string, ReviewState>>();
   private submissions = new Map<string, Submission[]>();
   private bookmarks = new Map<string, TheoryBookmark[]>();
+  private patternProgress = new Map<string, PatternProgress>();
   private codeBlobs = new Map<string, string>();
   private rateLimits = new Map<string, RateLimitLog>();
   private path: string | null;
@@ -119,6 +134,13 @@ export class InMemoryStore implements Storage {
         for (const [u, list] of Object.entries(bookmarksRoot)) {
           this.bookmarks.set(u, list);
         }
+        const progressRoot =
+          raw && typeof raw === "object" && "patternProgress" in raw && raw.patternProgress
+            ? (raw as PersistedShape).patternProgress!
+            : {};
+        for (const [u, progress] of Object.entries(progressRoot)) {
+          this.patternProgress.set(u, progress);
+        }
       } catch {
         // ignore corrupt file; start fresh
       }
@@ -143,7 +165,12 @@ export class InMemoryStore implements Storage {
     writeFileSync(
       this.path,
       JSON.stringify(
-        { reviews: reviewsOut, submissions: submissionsOut, bookmarks: bookmarksOut },
+        {
+          reviews: reviewsOut,
+          submissions: submissionsOut,
+          bookmarks: bookmarksOut,
+          patternProgress: Object.fromEntries(this.patternProgress),
+        },
         null,
         2
       )
@@ -238,6 +265,15 @@ export class InMemoryStore implements Storage {
       userId,
       list.filter((b) => !(b.docId === docId && b.id === bookmarkId))
     );
+    this.flush();
+  }
+
+  async getPatternProgress(userId: string): Promise<PatternProgress | null> {
+    return this.patternProgress.get(userId) ?? null;
+  }
+
+  async savePatternProgress(userId: string, progress: PatternProgress): Promise<void> {
+    this.patternProgress.set(userId, progress);
     this.flush();
   }
 }
