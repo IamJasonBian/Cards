@@ -78,6 +78,128 @@ export interface DSRefEntry {
 
 export const dsReference: DSRefEntry[] = [
   {
+    name: "list — array essentials",
+    color: "bg-sky-50 text-sky-700 border-sky-200",
+    docUrl: "https://docs.python.org/3/tutorial/datastructures.html#more-on-lists",
+    code: `# Create
+nums = [0] * n                    # n zeros
+grid = [[0] * cols for _ in range(rows)]   # 2-D (never [[0] * cols] * rows)
+copy = nums[:]                    # shallow copy, O(n)
+
+# Index and slice
+nums[-1]                          # last element
+nums[i:j]                         # copy of i..j-1, O(j - i)
+nums[::-1]                        # reversed copy
+nums[i], nums[j] = nums[j], nums[i]   # swap in place
+
+# Grow and shrink
+nums.append(x)                    # O(1) amortized
+nums.pop()                        # O(1), from the end
+nums.pop(0)                       # O(n) -- use deque for a queue
+nums.insert(i, x)                 # O(n)
+nums.extend(other)                # append every item of other
+
+# Iterate
+for i, x in enumerate(nums): ...
+for a, b in zip(nums, nums[1:]): ...   # adjacent pairs
+for i in range(n - 1, -1, -1): ...     # backwards by index
+
+# Aggregate
+sum(nums); min(nums); max(nums)
+any(x < 0 for x in nums); all(x >= 0 for x in nums)
+x in nums                         # O(n) -- use a set for repeated lookups
+
+# Comprehension
+evens = [x for x in nums if x % 2 == 0]`,
+    relatedProblems: [
+      { name: "Product of Array Except Self", slug: "product-of-array-except-self", difficulty: "Medium" },
+      { name: "Rotate Array", slug: "rotate-array", difficulty: "Medium" },
+      { name: "Move Zeroes", slug: "move-zeroes", difficulty: "Easy" },
+      { name: "Spiral Matrix", slug: "spiral-matrix", difficulty: "Medium" },
+      { name: "Rotate Image", slug: "rotate-image", difficulty: "Medium" },
+      { name: "Maximum Subarray", slug: "maximum-subarray", difficulty: "Medium" },
+    ],
+  },
+  {
+    name: "stack (list) / monotonic stack",
+    color: "bg-amber-50 text-amber-700 border-amber-200",
+    docUrl: "https://docs.python.org/3/tutorial/datastructures.html#using-lists-as-stacks",
+    code: `# A list is the stack: push and pop at the end are O(1)
+stack = []
+stack.append(x)                   # push
+top = stack[-1]                   # peek (check "if stack" first)
+x = stack.pop()                   # pop
+
+# Matching brackets
+pairs = {")": "(", "]": "[", "}": "{"}
+for ch in s:
+    if ch in pairs:
+        if not stack or stack.pop() != pairs[ch]:
+            return False
+    else:
+        stack.append(ch)
+return not stack
+
+# Monotonic stack: next greater element, O(n)
+# The stack holds indices whose answer is still unknown.
+res = [-1] * len(nums)
+stack = []
+for i, x in enumerate(nums):
+    while stack and nums[stack[-1]] < x:
+        res[stack.pop()] = x
+    stack.append(i)
+
+# Stack of (value, extra) pairs -- e.g. min so far
+stack.append((x, min(x, stack[-1][1] if stack else x)))`,
+    relatedProblems: [
+      { name: "Valid Parentheses", slug: "valid-parentheses", difficulty: "Easy" },
+      { name: "Min Stack", slug: "min-stack", difficulty: "Medium" },
+      { name: "Daily Temperatures", slug: "daily-temperatures", difficulty: "Medium" },
+      { name: "Evaluate Reverse Polish Notation", slug: "evaluate-reverse-polish-notation", difficulty: "Medium" },
+      { name: "Largest Rectangle in Histogram", slug: "largest-rectangle-in-histogram", difficulty: "Hard" },
+      { name: "Decode String", slug: "decode-string", difficulty: "Medium" },
+    ],
+  },
+  {
+    name: "sorting — sort / sorted with key",
+    color: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    docUrl: "https://docs.python.org/3/howto/sorting.html",
+    code: `nums.sort()                       # in place, O(n log n), stable
+ordered = sorted(nums)            # new list; works on any iterable
+nums.sort(reverse=True)           # descending
+
+# Sort by a key
+intervals.sort(key=lambda iv: iv[0])          # by start
+words.sort(key=len)                           # by length
+people.sort(key=lambda p: (-p[0], p[1]))      # height desc, then k asc
+
+# Tuples compare element by element, so this sorts by x then y
+points.sort()
+
+# Sort indices by value (keep the original positions)
+order = sorted(range(len(nums)), key=lambda i: nums[i])
+
+# Custom comparison (e.g. Largest Number)
+from functools import cmp_to_key
+strs.sort(key=cmp_to_key(lambda a, b: -1 if a + b > b + a else 1))
+
+# Merge intervals after sorting by start
+merged = []
+for start, end in sorted(intervals):
+    if merged and start <= merged[-1][1]:
+        merged[-1][1] = max(merged[-1][1], end)
+    else:
+        merged.append([start, end])`,
+    relatedProblems: [
+      { name: "Merge Intervals", slug: "merge-intervals", difficulty: "Medium" },
+      { name: "Meeting Rooms II", slug: "meeting-rooms-ii", difficulty: "Medium" },
+      { name: "Non-overlapping Intervals", slug: "non-overlapping-intervals", difficulty: "Medium" },
+      { name: "Largest Number", slug: "largest-number", difficulty: "Medium" },
+      { name: "Sort Colors", slug: "sort-colors", difficulty: "Medium" },
+      { name: "K Closest Points to Origin", slug: "k-closest-points-to-origin", difficulty: "Medium" },
+    ],
+  },
+  {
     name: "dict / defaultdict",
     color: "bg-purple-50 text-purple-700 border-purple-200",
     docUrl: "https://docs.python.org/3/library/collections.html#collections.defaultdict",
@@ -946,6 +1068,206 @@ def topo_sort(graph, indegree):
       { name: "Alien Dictionary", slug: "alien-dictionary", difficulty: "Hard" },
       { name: "Shortest Path in Binary Matrix", slug: "shortest-path-in-binary-matrix", difficulty: "Medium" },
       { name: "Network Delay Time", slug: "network-delay-time", difficulty: "Medium" },
+    ],
+  },
+  {
+    name: "Union-Find (disjoint set)",
+    color: "bg-teal-50 text-teal-700 border-teal-200",
+    docUrl: "https://docs.python.org/3/tutorial/classes.html",
+    code: `class UnionFind:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.size = [1] * n
+        self.count = n                # number of components
+
+    def find(self, x):
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]   # path halving
+            x = self.parent[x]
+        return x
+
+    def union(self, a, b):
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return False              # already connected (a cycle edge)
+        if self.size[ra] < self.size[rb]:
+            ra, rb = rb, ra
+        self.parent[rb] = ra          # attach the smaller tree
+        self.size[ra] += self.size[rb]
+        self.count -= 1
+        return True
+
+uf = UnionFind(n)
+for a, b in edges:
+    uf.union(a, b)
+uf.count                              # connected components
+uf.find(a) == uf.find(b)              # same component?
+# find and union are near O(1) amortized`,
+    relatedProblems: [
+      { name: "Number of Connected Components in an Undirected Graph", slug: "number-of-connected-components-in-an-undirected-graph", difficulty: "Medium" },
+      { name: "Redundant Connection", slug: "redundant-connection", difficulty: "Medium" },
+      { name: "Graph Valid Tree", slug: "graph-valid-tree", difficulty: "Medium" },
+      { name: "Accounts Merge", slug: "accounts-merge", difficulty: "Medium" },
+      { name: "Number of Provinces", slug: "number-of-provinces", difficulty: "Medium" },
+      { name: "Longest Consecutive Sequence", slug: "longest-consecutive-sequence", difficulty: "Medium" },
+    ],
+  },
+  {
+    name: "prefix sums / accumulate",
+    color: "bg-orange-50 text-orange-700 border-orange-200",
+    docUrl: "https://docs.python.org/3/library/itertools.html#itertools.accumulate",
+    code: `# prefix[i] = sum of nums[:i], so sum(nums[i:j]) = prefix[j] - prefix[i]
+prefix = [0]
+for x in nums:
+    prefix.append(prefix[-1] + x)
+
+from itertools import accumulate
+prefix = [0] + list(accumulate(nums))        # same thing
+
+# Count subarrays with sum k: look for an earlier prefix of (running - k)
+count, running = 0, 0
+seen = {0: 1}                                # prefix value -> times seen
+for x in nums:
+    running += x
+    count += seen.get(running - k, 0)
+    seen[running] = seen.get(running, 0) + 1
+
+# 2-D prefix sum (one extra row and column of zeros)
+P = [[0] * (cols + 1) for _ in range(rows + 1)]
+for r in range(rows):
+    for c in range(cols):
+        P[r + 1][c + 1] = grid[r][c] + P[r][c + 1] + P[r + 1][c] - P[r][c]
+# sum of rows r1..r2, cols c1..c2 (inclusive)
+total = P[r2 + 1][c2 + 1] - P[r1][c2 + 1] - P[r2 + 1][c1] + P[r1][c1]
+
+# Difference array: add v to every index in [l, r], then rebuild
+diff = [0] * (n + 1)
+diff[l] += v; diff[r + 1] -= v
+values = list(accumulate(diff[:n]))`,
+    relatedProblems: [
+      { name: "Subarray Sum Equals K", slug: "subarray-sum-equals-k", difficulty: "Medium" },
+      { name: "Range Sum Query - Immutable", slug: "range-sum-query-immutable", difficulty: "Easy" },
+      { name: "Range Sum Query 2D - Immutable", slug: "range-sum-query-2d-immutable", difficulty: "Medium" },
+      { name: "Product of Array Except Self", slug: "product-of-array-except-self", difficulty: "Medium" },
+      { name: "Contiguous Array", slug: "contiguous-array", difficulty: "Medium" },
+      { name: "Car Pooling", slug: "car-pooling", difficulty: "Medium" },
+    ],
+  },
+  {
+    name: "OrderedDict — insertion order / LRU",
+    color: "bg-purple-50 text-purple-700 border-purple-200",
+    docUrl: "https://docs.python.org/3/library/collections.html#collections.OrderedDict",
+    code: `from collections import OrderedDict
+
+# LRU cache: most recently used at the end
+class LRUCache:
+    def __init__(self, capacity):
+        self.cap = capacity
+        self.data = OrderedDict()
+
+    def get(self, key):
+        if key not in self.data:
+            return -1
+        self.data.move_to_end(key)        # mark as recently used, O(1)
+        return self.data[key]
+
+    def put(self, key, value):
+        self.data[key] = value
+        self.data.move_to_end(key)
+        if len(self.data) > self.cap:
+            self.data.popitem(last=False)  # drop the oldest, O(1)
+
+# A plain dict also keeps insertion order (Python 3.7+)
+first_key = next(iter(d))                 # oldest key
+d.pop(first_key)
+last_key = next(reversed(d))              # newest key`,
+    relatedProblems: [
+      { name: "LRU Cache", slug: "lru-cache", difficulty: "Medium" },
+      { name: "LFU Cache", slug: "lfu-cache", difficulty: "Hard" },
+      { name: "First Unique Character in a String", slug: "first-unique-character-in-a-string", difficulty: "Easy" },
+      { name: "Design Twitter", slug: "design-twitter", difficulty: "Medium" },
+    ],
+  },
+  {
+    name: "bit manipulation",
+    color: "bg-rose-50 text-rose-700 border-rose-200",
+    docUrl: "https://docs.python.org/3/library/stdtypes.html#bitwise-operations-on-integer-types",
+    code: `x & 1                             # is x odd?
+x >> 1; x << 1                    # halve / double
+x & (x - 1)                       # clear the lowest set bit
+x & -x                            # isolate the lowest set bit
+a ^ a                             # 0: XOR cancels equal values
+a ^ 0                             # a
+
+(x >> i) & 1                      # read bit i
+x | (1 << i)                      # set bit i
+x & ~(1 << i)                     # clear bit i
+x ^ (1 << i)                      # flip bit i
+
+bin(x).count("1")                 # number of set bits
+x.bit_count()                     # same, Python 3.10+
+x.bit_length()                    # bits needed to represent x
+
+# Single number: everything else appears twice
+ans = 0
+for v in nums:
+    ans ^= v
+
+# Every subset of n items as a bitmask
+for mask in range(1 << n):
+    subset = [items[i] for i in range(n) if mask >> i & 1]
+
+# Python ints are unbounded: mask to emulate 32-bit arithmetic
+MASK = 0xFFFFFFFF
+x &= MASK
+if x > 0x7FFFFFFF:                # reinterpret as a signed 32-bit value
+    x -= 1 << 32`,
+    relatedProblems: [
+      { name: "Single Number", slug: "single-number", difficulty: "Easy" },
+      { name: "Number of 1 Bits", slug: "number-of-1-bits", difficulty: "Easy" },
+      { name: "Counting Bits", slug: "counting-bits", difficulty: "Easy" },
+      { name: "Reverse Bits", slug: "reverse-bits", difficulty: "Easy" },
+      { name: "Missing Number", slug: "missing-number", difficulty: "Easy" },
+      { name: "Sum of Two Integers", slug: "sum-of-two-integers", difficulty: "Medium" },
+    ],
+  },
+  {
+    name: "math / numeric helpers",
+    color: "bg-lime-50 text-lime-700 border-lime-200",
+    docUrl: "https://docs.python.org/3/library/math.html",
+    code: `float("inf"); float("-inf")       # sentinels for min / max tracking
+import math
+math.inf                          # same value
+math.gcd(a, b); math.lcm(a, b)    # lcm needs Python 3.9+
+math.isqrt(n)                     # integer square root, exact
+math.ceil(a / b)                  # or integer-only: (a + b - 1) // b
+math.comb(n, k)                   # n choose k
+
+q, r = divmod(a, b)               # quotient and remainder together
+a // b                            # floors toward -infinity: -7 // 2 == -4
+int(a / b)                        # truncates toward zero:  int(-7 / 2) == -3
+a % b                             # takes the sign of b:    -7 % 3 == 2
+
+abs(x); pow(base, exp, mod)       # modular exponentiation, O(log exp)
+MOD = 10**9 + 7
+ans = (ans + x) % MOD
+
+# Digits of a number
+while n:
+    n, digit = divmod(n, 10)
+digits = [int(ch) for ch in str(n)]
+
+# Characters and numbers
+ord("a"); chr(97)                 # 97, "a"
+ord(ch) - ord("a")                # letter index 0..25
+int("101", 2)                     # parse binary -> 5`,
+    relatedProblems: [
+      { name: "Pow(x, n)", slug: "powx-n", difficulty: "Medium" },
+      { name: "Sqrt(x)", slug: "sqrtx", difficulty: "Easy" },
+      { name: "Happy Number", slug: "happy-number", difficulty: "Easy" },
+      { name: "Plus One", slug: "plus-one", difficulty: "Easy" },
+      { name: "Reverse Integer", slug: "reverse-integer", difficulty: "Medium" },
+      { name: "Koko Eating Bananas", slug: "koko-eating-bananas", difficulty: "Medium" },
     ],
   },
 ];
