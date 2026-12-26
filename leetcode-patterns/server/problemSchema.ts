@@ -66,5 +66,13 @@ export interface RunReport {
   durationMs: number;
   cases: CaseReport[];
   fatal?: string;
-  status: "accepted" | "wrong-answer" | "runtime-error" | "time-limit" | "compile-error" | "judge-unavailable";
+  status:
+    | "accepted"
+    | "wrong-answer"
+    | "runtime-error"
+    | "time-limit"
+    | "compile-error"
+    | "judge-unavailable"
+    // The judge is up but cannot run the chosen language.
+    | "language-unavailable";
 }

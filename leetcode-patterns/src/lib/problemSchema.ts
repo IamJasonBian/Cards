@@ -1,3 +1,5 @@
+import type { ProblemSignature } from "./submitLanguages";
+
 export type Difficulty = "Easy" | "Medium" | "Hard";
 
 export interface ManifestEntry {
@@ -27,7 +29,9 @@ export interface PublicProblem {
   category: string;
   statement: string;
   constraints: string[];
+  /** Python starter. Other languages derive theirs from `signature`. */
   starterCode: string;
+  signature?: ProblemSignature;
   visibleExamples: Example[];
   hiddenCount: number;
 }
@@ -48,6 +52,7 @@ export type RunStatus =
   | "compile-error"
   | "runtime-error"
   | "judge-unavailable"
+  | "language-unavailable"
   | "wrong-answer";
 
 export interface RunResult {

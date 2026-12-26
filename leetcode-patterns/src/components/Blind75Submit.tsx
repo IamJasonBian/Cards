@@ -14,12 +14,29 @@ import type {
 } from "../lib/problemSchema";
 import { apiUrl } from "../lib/api";
 import { CodeEditor } from "./CodeEditor";
+import {
+  SUBMIT_LANGUAGES,
+  isSubmitLanguage,
+  starterCodeFor,
+  type SubmitLanguage,
+} from "../lib/submitLanguages";
 
 const STORAGE_PREFIX = "leetcards:submit:code:";
 const LAST_PROBLEM_KEY = "leetcards:submit:last";
+const LANGUAGE_KEY = "leetcards:submit:lang";
 const DEFAULT_SLUG = "two-sum";
 
 type Tab = "solution" | "tests" | "results";
+
+// Python keeps the original per-problem key so code saved before other
+// languages existed is still found; the rest are namespaced by language.
+function codeStorageKey(language: SubmitLanguage, slug: string): string {
+  return language === "python" ? STORAGE_PREFIX + slug : `${STORAGE_PREFIX}${language}:${slug}`;
+}
+
+function starterFor(language: SubmitLanguage, p: PublicProblem): string {
+  return starterCodeFor(language, p.signature, p.starterCode) ?? "";
+}
 
 // Flat "task page" vocabulary: small uppercase labels, hairline rows, mono counts.
 const EYEBROW = "text-[11px] uppercase tracking-wider text-slate-500";
@@ -52,6 +69,7 @@ function statusLabel(r: RunResult): { text: string; tone: "good" | "bad" | "warn
   if (r.status === "compile-error") return { text: "Compile Error", tone: "bad" };
   if (r.status === "runtime-error") return { text: "Runtime Error", tone: "bad" };
   if (r.status === "judge-unavailable") return { text: "Judge unavailable", tone: "warn" };
+  if (r.status === "language-unavailable") return { text: "Language unavailable", tone: "warn" };
   return { text: "Wrong Answer", tone: "bad" };
 }
 
@@ -67,6 +85,16 @@ export function Blind75Submit() {
   const [loaded, setLoaded] = useState<{ slug: string; problem: PublicProblem } | null>(null);
   const [code, setCode] = useState<string>("");
   const [codeSlug, setCodeSlug] = useState<string | null>(null);
+  const [language, setLanguage] = useState<SubmitLanguage>(() => {
+    try {
+      const stored = localStorage.getItem(LANGUAGE_KEY);
+      return isSubmitLanguage(stored) ? stored : "python";
+    } catch {
+      return "python";
+    }
+  });
+  // The language the text in `code` was loaded for.
+  const [codeLanguage, setCodeLanguage] = useState<SubmitLanguage | null>(null);
   const [result, setResult] = useState<{ slug: string; result: RunResult } | null>(null);
   const [problemError, setProblemError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
@@ -76,7 +104,8 @@ export function Blind75Submit() {
 
   // Derived: only show problem/code/results when they belong to the current slug.
   const problem = loaded?.slug === slug ? loaded.problem : null;
-  const currentCode = codeSlug === slug ? code : "";
+  const codeIsCurrent = codeSlug === slug && codeLanguage === language;
+  const currentCode = codeIsCurrent ? code : "";
   const currentResult = result?.slug === slug ? result.result : null;
 
   // Load the manifest once.
@@ -103,9 +132,10 @@ export function Blind75Submit() {
       .then((p: PublicProblem) => {
         if (cancelled) return;
         setLoaded({ slug, problem: p });
-        const stored = localStorage.getItem(STORAGE_PREFIX + slug);
-        setCode(stored ?? p.starterCode);
+        const stored = localStorage.getItem(codeStorageKey(language, slug));
+        setCode(stored ?? starterFor(language, p));
         setCodeSlug(slug);
+        setCodeLanguage(language);
         try {
           localStorage.setItem(LAST_PROBLEM_KEY, slug);
         } catch {
@@ -118,17 +148,28 @@ export function Blind75Submit() {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+    // Re-runs on a language change too: each language has its own saved code.
+  }, [slug, language]);
 
-  // Persist code per-problem.
+  // Persist code per problem and language.
   useEffect(() => {
-    if (codeSlug !== slug) return;
+    if (codeSlug !== slug || codeLanguage !== language) return;
     try {
-      localStorage.setItem(STORAGE_PREFIX + slug, code);
+      localStorage.setItem(codeStorageKey(language, slug), code);
     } catch {
       /* quota — ignore */
     }
-  }, [code, codeSlug, slug]);
+  }, [code, codeSlug, codeLanguage, slug, language]);
+
+  function changeLanguage(next: SubmitLanguage) {
+    setLanguage(next);
+    setResult(null);
+    try {
+      localStorage.setItem(LANGUAGE_KEY, next);
+    } catch {
+      /* quota — ignore */
+    }
+  }
 
   async function submit() {
     if (!problem) return;
@@ -141,7 +182,7 @@ export function Blind75Submit() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ problemId: problem.slug, code: currentCode }),
+        body: JSON.stringify({ problemId: problem.slug, code: currentCode, language }),
       });
       // 503 still carries a JSON RunResult body for "judge-unavailable".
       const data = (await res.json()) as RunResult | { error: string };
@@ -177,8 +218,9 @@ export function Blind75Submit() {
 
   function reset() {
     if (!problem) return;
-    setCode(problem.starterCode);
+    setCode(starterFor(language, problem));
     setCodeSlug(slug);
+    setCodeLanguage(language);
     setResult(null);
   }
 
@@ -250,7 +292,20 @@ export function Blind75Submit() {
         <div className="mt-3 flex items-center gap-3 flex-wrap text-sm text-slate-700">
           <span>{problem.category}</span>
           <span className={`${CHIP} ${difficultyClass(problem.difficulty)}`}>{problem.difficulty}</span>
-          <span className={`${CHIP} bg-slate-100/70 text-slate-500`}>Python 3</span>
+          <select
+            value={language}
+            onChange={(e) => {
+              if (isSubmitLanguage(e.target.value)) changeLanguage(e.target.value);
+            }}
+            aria-label="Language"
+            className="text-xs border border-slate-900/10 rounded-md px-2 py-1 bg-transparent text-slate-700 focus:ring-2 focus:ring-cyan-400/40 focus:outline-none"
+          >
+            {SUBMIT_LANGUAGES.map((l) => (
+              <option key={l.id} value={l.id} disabled={starterCodeFor(l.id, problem.signature, problem.starterCode) === null}>
+                {l.label}
+              </option>
+            ))}
+          </select>
           <a
             href={problem.url}
             target="_blank"
