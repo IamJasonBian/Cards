@@ -14,6 +14,7 @@ import type {
 } from "../lib/problemSchema";
 import { apiUrl } from "../lib/api";
 import { CodeEditor } from "./CodeEditor";
+import { recordAcceptedRun } from "../lib/recentSubmissions";
 import {
   SUBMIT_LANGUAGES,
   isSubmitLanguage,
@@ -174,6 +175,7 @@ export function Blind75Submit() {
   async function submit() {
     if (!problem) return;
     const submissionSlug = slug;
+    const submittedCode = currentCode;
     setRunning(true);
     setResult(null);
     setTab("results");
@@ -182,7 +184,7 @@ export function Blind75Submit() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ problemId: problem.slug, code: currentCode, language }),
+        body: JSON.stringify({ problemId: problem.slug, code: submittedCode, language }),
       });
       // 503 still carries a JSON RunResult body for "judge-unavailable".
       const data = (await res.json()) as RunResult | { error: string };
@@ -195,6 +197,16 @@ export function Blind75Submit() {
           ? { ...data, fatal: "The code judge is temporarily unavailable. Your code was not run. Please try again later." }
           : data;
       setResult({ slug: submissionSlug, result: shown });
+      // A fully passing run becomes "your submission" on the Patterns page.
+      if (data.total > 0 && data.passed === data.total && !data.fatal) {
+        recordAcceptedRun({
+          slug: problem.slug,
+          title: problem.title,
+          language,
+          code: submittedCode,
+          ts: Date.now(),
+        });
+      }
     } catch (e) {
       setResult({
         slug: submissionSlug,

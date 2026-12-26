@@ -28,6 +28,7 @@ import { isSubmitLanguage, languageLabel, type SubmitLanguage } from "../src/lib
 import { getOrSetUserId } from "./userId.ts";
 import { preflight, recordSuccess, recordFailure, CircuitOpen } from "./circuit.ts";
 import { reviewWithLLM, ReviewUnavailable } from "./reviewClient.ts";
+import { rateSubmission, ratingConfigured, RatingUnavailable } from "./complexityRater.ts";
 import { queryHermesCloud, HermesUnavailable, type HermesMessage } from "./hermesCloudClient.ts";
 import type { CaseReport, RunReport } from "./problemSchema.ts";
 import {
@@ -411,6 +412,52 @@ export function buildApp(store: Storage): Hono {
       return c.json({ review, source: "llm" });
     } catch (e) {
       const detail = e instanceof ReviewUnavailable ? e.message : "review failed";
+      return c.json({ error: detail }, 502);
+    }
+  });
+
+  // Rate a visitor's submission against a pattern's optimal complexity (Patterns
+  // page "Your submission" pane). 502 means "not rated": no model configured,
+  // the model failed, or its answer was not a rating.
+  app.post("/api/patterns/rate-submission", async (c) => {
+    const body = (await c.req.json().catch(() => null)) as {
+      code?: string;
+      language?: string;
+      problem?: string;
+      optimalComplexity?: string;
+    } | null;
+    if (!body || typeof body.code !== "string" || !body.code.trim()) {
+      return c.json({ error: "code is required" }, 400);
+    }
+    if (typeof body.optimalComplexity !== "string" || !body.optimalComplexity.trim()) {
+      return c.json({ error: "optimalComplexity is required" }, 400);
+    }
+    if (body.code.length > MAX_REVIEW_CODE_BYTES) {
+      return c.json({ error: "Code too large — maximum 24 KB." }, 413);
+    }
+    if (!ratingConfigured()) {
+      return c.json({ error: "no rating model configured" }, 502);
+    }
+
+    const ip =
+      c.req.header("x-nf-client-connection-ip") ??
+      c.req.header("x-forwarded-for")?.split(",")[0].trim() ??
+      "unknown";
+    const bucket = await store.incrementRateLimit(`rate:${ip}`, REVIEW_RATE_WINDOW_MS, Date.now());
+    if (bucket.count > REVIEW_RATE_LIMIT) {
+      return c.json({ error: `Rate limit exceeded — max ${REVIEW_RATE_LIMIT} ratings per hour.` }, 429);
+    }
+
+    try {
+      const rating = await rateSubmission({
+        code: body.code,
+        language: typeof body.language === "string" ? body.language.slice(0, 30) : "python",
+        problem: typeof body.problem === "string" ? body.problem.slice(0, 200) : "",
+        optimalComplexity: body.optimalComplexity.slice(0, 300),
+      });
+      return c.json({ rating });
+    } catch (e) {
+      const detail = e instanceof RatingUnavailable ? e.message : "rating failed";
       return c.json({ error: detail }, 502);
     }
   });
