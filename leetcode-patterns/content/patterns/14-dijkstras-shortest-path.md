@@ -12,8 +12,8 @@ topics: shortest-path
 - [Swim in Rising Water](https://leetcode.com/problems/swim-in-rising-water/) (Hard)
 - [Path with Maximum Probability](https://leetcode.com/problems/path-with-maximum-probability/) (Medium)
 - [Path With Minimum Effort](https://leetcode.com/problems/path-with-minimum-effort/) (Medium)
-- [Shortest Path in a Grid with Obstacles Elimination](https://leetcode.com/problems/shortest-path-in-a-grid-with-obstacles-elimination/) (Hard)
-- [Find the City With the Smallest Number of Neighbors](https://leetcode.com/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/) (Medium)
+- [Minimum Obstacle Removal to Reach Corner](https://leetcode.com/problems/minimum-obstacle-removal-to-reach-corner/) (Hard)
+- [Find the City With the Smallest Number of Neighbors at a Threshold Distance](https://leetcode.com/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/) (Medium)
 - [Minimum Cost to Make at Least One Valid Path in a Grid](https://leetcode.com/problems/minimum-cost-to-make-at-least-one-valid-path-in-a-grid/) (Hard)
 
 ## Techniques

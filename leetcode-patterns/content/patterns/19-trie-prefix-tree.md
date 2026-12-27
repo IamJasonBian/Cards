@@ -7,9 +7,9 @@ topics: trie
 
 ## Key problems
 
-- [Implement Trie](https://leetcode.com/problems/implement-trie-prefix-tree/) (Medium)
+- [Implement Trie (Prefix Tree)](https://leetcode.com/problems/implement-trie-prefix-tree/) (Medium)
 - [Word Search II](https://leetcode.com/problems/word-search-ii/) (Hard)
-- [Design Add and Search Words](https://leetcode.com/problems/design-add-and-search-words-data-structure/) (Medium)
+- [Design Add and Search Words Data Structure](https://leetcode.com/problems/design-add-and-search-words-data-structure/) (Medium)
 - [Word Break](https://leetcode.com/problems/word-break/) (Medium)
 - [Replace Words](https://leetcode.com/problems/replace-words/) (Medium)
 - [Map Sum Pairs](https://leetcode.com/problems/map-sum-pairs/) (Medium)

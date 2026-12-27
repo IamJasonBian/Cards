@@ -12,11 +12,11 @@ topics: matrix
 - [Surrounded Regions](https://leetcode.com/problems/surrounded-regions/) (Medium)
 - [Flood Fill](https://leetcode.com/problems/flood-fill/) (Easy)
 - [Shortest Path in Binary Matrix](https://leetcode.com/problems/shortest-path-in-binary-matrix/) (Medium)
-- [Walls and Gates](https://leetcode.com/problems/walls-and-gates/) (Medium)
+- [01 Matrix](https://leetcode.com/problems/01-matrix/) (Medium)
 - [Pacific Atlantic Water Flow](https://leetcode.com/problems/pacific-atlantic-water-flow/) (Medium)
 - [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) (Medium)
 - [Word Search](https://leetcode.com/problems/word-search/) (Medium)
-- [The Maze](https://leetcode.com/problems/the-maze/) (Medium)
+- [Nearest Exit from Entrance in Maze](https://leetcode.com/problems/nearest-exit-from-entrance-in-maze/) (Medium)
 
 ## Techniques
 
