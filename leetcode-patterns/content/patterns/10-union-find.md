@@ -9,7 +9,7 @@ topics: union-find
 
 - [Redundant Connection](https://leetcode.com/problems/redundant-connection/) (Medium)
 - [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) (Medium)
-- [Number of Connected Components](https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/) (Medium)
+- [Number of Connected Components in an Undirected Graph](https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/) (Medium)
 - [Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/) (Medium)
 - [Accounts Merge](https://leetcode.com/problems/accounts-merge/) (Medium)
 - [Satisfiability of Equality Equations](https://leetcode.com/problems/satisfiability-of-equality-equations/) (Medium)

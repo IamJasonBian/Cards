@@ -8,11 +8,11 @@ topics: breadth-first-search
 ## Key problems
 
 - [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) (Medium)
-- [Walls and Gates](https://leetcode.com/problems/walls-and-gates/) (Medium)
+- [01 Matrix](https://leetcode.com/problems/01-matrix/) (Medium)
 - [Word Ladder](https://leetcode.com/problems/word-ladder/) (Hard)
 - [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/) (Medium)
 - [Open the Lock](https://leetcode.com/problems/open-the-lock/) (Medium)
-- [Minimum Knight Moves](https://leetcode.com/problems/minimum-knight-moves/) (Medium)
+- [Nearest Exit from Entrance in Maze](https://leetcode.com/problems/nearest-exit-from-entrance-in-maze/) (Medium)
 - [Shortest Path in Binary Matrix](https://leetcode.com/problems/shortest-path-in-binary-matrix/) (Medium)
 - [Bus Routes](https://leetcode.com/problems/bus-routes/) (Hard)
 - [Snakes and Ladders](https://leetcode.com/problems/snakes-and-ladders/) (Medium)

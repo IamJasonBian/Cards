@@ -13,7 +13,7 @@ topics: binary-search
 - [Search a 2D Matrix](https://leetcode.com/problems/search-a-2d-matrix/) (Medium)
 - [Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/) (Hard)
 - [Split Array Largest Sum](https://leetcode.com/problems/split-array-largest-sum/) (Hard)
-- [Capacity To Ship Packages](https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/) (Medium)
+- [Capacity To Ship Packages Within D Days](https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/) (Medium)
 - [Find Peak Element](https://leetcode.com/problems/find-peak-element/) (Medium)
 
 ## Techniques

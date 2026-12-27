@@ -9,7 +9,7 @@ topics: heap-priority-queue
 
 - [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) (Medium)
 - [K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) (Medium)
-- [Merge K Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) (Hard)
+- [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) (Hard)
 - [Task Scheduler](https://leetcode.com/problems/task-scheduler/) (Medium)
 - [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) (Medium)
 - [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) (Hard)

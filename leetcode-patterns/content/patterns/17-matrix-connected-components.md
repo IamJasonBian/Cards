@@ -11,7 +11,7 @@ topics: matrix
 - [Number of Provinces](https://leetcode.com/problems/number-of-provinces/) (Medium)
 - [Accounts Merge](https://leetcode.com/problems/accounts-merge/) (Medium)
 - [Making A Large Island](https://leetcode.com/problems/making-a-large-island/) (Hard)
-- [Number of Distinct Islands](https://leetcode.com/problems/number-of-distinct-islands/) (Medium)
+- [Number of Closed Islands](https://leetcode.com/problems/number-of-closed-islands/) (Medium)
 - [Count Sub Islands](https://leetcode.com/problems/count-sub-islands/) (Medium)
 - [Island Perimeter](https://leetcode.com/problems/island-perimeter/) (Easy)
 - [Largest Component Size by Common Factor](https://leetcode.com/problems/largest-component-size-by-common-factor/) (Hard)

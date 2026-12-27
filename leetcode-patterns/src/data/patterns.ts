@@ -186,7 +186,7 @@ heapq.heapify(arr)
 for val in heapq.merge(*lists):   # lazy merge`,
     relatedProblems: [
       { name: "Top K Frequent Elements", slug: "top-k-frequent-elements", difficulty: "Medium" },
-      { name: "Merge K Sorted Lists", slug: "merge-k-sorted-lists", difficulty: "Hard" },
+      { name: "Merge k Sorted Lists", slug: "merge-k-sorted-lists", difficulty: "Hard" },
       { name: "Find Median from Data Stream", slug: "find-median-from-data-stream", difficulty: "Hard" },
       { name: "Kth Largest Element in an Array", slug: "kth-largest-element-in-an-array", difficulty: "Medium" },
       { name: "Task Scheduler", slug: "task-scheduler", difficulty: "Medium" },
@@ -424,8 +424,8 @@ while fast and fast.next:
 # slow is at the middle`,
     relatedProblems: [
       { name: "Diameter of Binary Tree", slug: "diameter-of-binary-tree", difficulty: "Easy" },
-      { name: "Lowest Common Ancestor", slug: "lowest-common-ancestor-of-a-binary-tree", difficulty: "Medium" },
-      { name: "Validate BST", slug: "validate-binary-search-tree", difficulty: "Medium" },
+      { name: "Lowest Common Ancestor of a Binary Tree", slug: "lowest-common-ancestor-of-a-binary-tree", difficulty: "Medium" },
+      { name: "Validate Binary Search Tree", slug: "validate-binary-search-tree", difficulty: "Medium" },
       { name: "Reverse Linked List", slug: "reverse-linked-list", difficulty: "Easy" },
       { name: "Merge Two Sorted Lists", slug: "merge-two-sorted-lists", difficulty: "Easy" },
       { name: "Reorder List", slug: "reorder-list", difficulty: "Medium" },
@@ -531,9 +531,9 @@ class Trie:
             node = node.children[ch]
         return node.is_end`,
     relatedProblems: [
-      { name: "Number of Connected Components", slug: "number-of-connected-components-in-an-undirected-graph", difficulty: "Medium" },
+      { name: "Number of Connected Components in an Undirected Graph", slug: "number-of-connected-components-in-an-undirected-graph", difficulty: "Medium" },
       { name: "Redundant Connection", slug: "redundant-connection", difficulty: "Medium" },
-      { name: "Implement Trie", slug: "implement-trie-prefix-tree", difficulty: "Medium" },
+      { name: "Implement Trie (Prefix Tree)", slug: "implement-trie-prefix-tree", difficulty: "Medium" },
       { name: "Word Search II", slug: "word-search-ii", difficulty: "Hard" },
       { name: "Accounts Merge", slug: "accounts-merge", difficulty: "Medium" },
     ],
@@ -601,14 +601,14 @@ def findWords(board, words):
             dfs(r, c, root, "")
     return res`,
     relatedProblems: [
-      { name: "Implement Trie", slug: "implement-trie-prefix-tree", difficulty: "Medium" },
+      { name: "Implement Trie (Prefix Tree)", slug: "implement-trie-prefix-tree", difficulty: "Medium" },
       { name: "Word Search II", slug: "word-search-ii", difficulty: "Hard" },
-      { name: "Design Add and Search Words", slug: "design-add-and-search-words-data-structure", difficulty: "Medium" },
+      { name: "Design Add and Search Words Data Structure", slug: "design-add-and-search-words-data-structure", difficulty: "Medium" },
       { name: "Replace Words", slug: "replace-words", difficulty: "Medium" },
       { name: "Word Break", slug: "word-break", difficulty: "Medium" },
       { name: "Longest Word in Dictionary", slug: "longest-word-in-dictionary", difficulty: "Medium" },
       { name: "Map Sum Pairs", slug: "map-sum-pairs", difficulty: "Medium" },
-      { name: "Maximum XOR of Two Numbers", slug: "maximum-xor-of-two-numbers-in-an-array", difficulty: "Medium" },
+      { name: "Maximum XOR of Two Numbers in an Array", slug: "maximum-xor-of-two-numbers-in-an-array", difficulty: "Medium" },
     ],
   },
   {
@@ -772,9 +772,9 @@ def max_width(root):
       { name: "Binary Tree Right Side View", slug: "binary-tree-right-side-view", difficulty: "Medium" },
       { name: "Find Bottom Left Tree Value", slug: "find-bottom-left-tree-value", difficulty: "Medium" },
       { name: "Maximum Width of Binary Tree", slug: "maximum-width-of-binary-tree", difficulty: "Medium" },
-      { name: "Binary Tree Zigzag Level Order", slug: "binary-tree-zigzag-level-order-traversal", difficulty: "Medium" },
+      { name: "Binary Tree Zigzag Level Order Traversal", slug: "binary-tree-zigzag-level-order-traversal", difficulty: "Medium" },
       { name: "Average of Levels in Binary Tree", slug: "average-of-levels-in-binary-tree", difficulty: "Easy" },
-      { name: "Populating Next Right Pointers", slug: "populating-next-right-pointers-in-each-node", difficulty: "Medium" },
+      { name: "Populating Next Right Pointers in Each Node", slug: "populating-next-right-pointers-in-each-node", difficulty: "Medium" },
       { name: "Minimum Depth of Binary Tree", slug: "minimum-depth-of-binary-tree", difficulty: "Easy" },
     ],
   },

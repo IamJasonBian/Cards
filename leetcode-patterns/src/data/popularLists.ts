@@ -124,7 +124,7 @@ const grind75: PopularProblem[] = [
   { name: "Longest Palindrome", slug: "longest-palindrome", difficulty: "Easy", category: "String" },
   { name: "Reverse Linked List", slug: "reverse-linked-list", difficulty: "Easy", category: "Linked List" },
   { name: "Majority Element", slug: "majority-element", difficulty: "Easy", category: "Array" },
-  { name: "Add Binary", slug: "add-binary", difficulty: "Easy", category: "String" },
+  { name: "Add Binary", slug: "add-binary", difficulty: "Medium", category: "String" },
   { name: "Diameter of Binary Tree", slug: "diameter-of-binary-tree", difficulty: "Easy", category: "Tree" },
   { name: "Middle of the Linked List", slug: "middle-of-the-linked-list", difficulty: "Easy", category: "Linked List" },
   { name: "Maximum Depth of Binary Tree", slug: "maximum-depth-of-binary-tree", difficulty: "Easy", category: "Tree" },
@@ -184,7 +184,7 @@ const grind75: PopularProblem[] = [
 
 // LeetCode 75 — official LeetCode Study Plan (Level 1, 75 problems)
 const leetcode75: PopularProblem[] = [
-  { name: "Run-Length Encoding of String", slug: "string-compression", difficulty: "Medium", category: "Array / String" },
+  { name: "String Compression", slug: "string-compression", difficulty: "Medium", category: "Array / String" },
   { name: "Merge Strings Alternately", slug: "merge-strings-alternately", difficulty: "Easy", category: "Array / String" },
   { name: "Greatest Common Divisor of Strings", slug: "greatest-common-divisor-of-strings", difficulty: "Easy", category: "Array / String" },
   { name: "Kids With the Greatest Number of Candies", slug: "kids-with-the-greatest-number-of-candies", difficulty: "Easy", category: "Array / String" },
@@ -337,7 +337,7 @@ const striverSDE75: PopularProblem[] = [
   { name: "Reverse Words in a String", slug: "reverse-words-in-a-string", difficulty: "Medium", category: "String" },
   { name: "Longest Palindromic Substring", slug: "longest-palindromic-substring", difficulty: "Medium", category: "String" },
   { name: "Roman to Integer", slug: "roman-to-integer", difficulty: "Easy", category: "String" },
-  { name: "Implement strStr()", slug: "find-the-index-of-the-first-occurrence-in-a-string", difficulty: "Easy", category: "String" },
+  { name: "Find the Index of the First Occurrence in a String", slug: "find-the-index-of-the-first-occurrence-in-a-string", difficulty: "Easy", category: "String" },
   { name: "Longest Common Prefix", slug: "longest-common-prefix", difficulty: "Easy", category: "String" },
   { name: "Reverse Linked List", slug: "reverse-linked-list", difficulty: "Easy", category: "Linked List" },
   { name: "Middle of the Linked List", slug: "middle-of-the-linked-list", difficulty: "Easy", category: "Linked List" },

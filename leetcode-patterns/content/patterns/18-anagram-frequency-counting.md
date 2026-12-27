@@ -2,7 +2,7 @@
 id: 18
 name: Anagram / Frequency Counting
 tag: String
-topics: counting
+topics: hash-table
 ---
 
 ## Key problems

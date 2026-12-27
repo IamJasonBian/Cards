@@ -137,9 +137,11 @@ export function LeetcodeConnect() {
         </p>
       )}
       <p className="mt-3 text-xs leading-relaxed text-slate-500">
-        LeetCode only makes your {profile.recent.length || 20} most recent accepted problems
-        public, so older ones are not ticked automatically. Tick them yourself and they are saved
-        here. Topic totals on each pattern come straight from your profile.
+        {profile.recent.length > 0
+          ? `LeetCode only makes your ${profile.recent.length} most recent accepted problems public, so older ones are not ticked automatically.`
+          : "This profile does not share its recent accepted problems, so none are ticked automatically."}{" "}
+        Tick them yourself and they are saved here. Topic totals on each pattern come straight from
+        your profile.
       </p>
     </section>
   );
