@@ -57,8 +57,11 @@ export const chapters: Chapter[] = [
           "gRPC (binary encoding on HTTP/2) suits internal service-to-service calls; browsers lack native support, so REST stays on the public edge.",
           "L7 load balancers route on request content; L4 balancers just spread TCP connections, which is what long-lived WebSockets usually need.",
           "New York to London costs roughly 80 ms of round-trip physics before any work is done, which is why global low latency needs regional deployments and CDNs.",
+          "The usual choice is plain HTTP versus SSE, and only sometimes WebSockets: request/response HTTP until the server must push, SSE when the push is one-way, WebSockets when the client also sends often.",
+          "SSE and WebSockets both introduce long-lived connections, and a long-lived connection is a form of state: one specific server holds each client's socket, so servers are no longer interchangeable.",
+          "Long-lived connections bring connection management: finding the server that holds a user's connection (usually pub/sub or a connection registry), heartbeats to detect dead peers, reconnect and resume from the last seen event id, and draining connections on deploys and scale-downs.",
         ],
-        terms: ["HTTP", "TCP", "SSE", "WebSocket", "gRPC", "L4 vs L7", "long polling", "CDN"],
+        terms: ["HTTP", "TCP", "SSE", "WebSocket", "gRPC", "L4 vs L7", "long polling", "CDN", "long-lived connection", "connection management"],
         notes: [],
       },
       {
