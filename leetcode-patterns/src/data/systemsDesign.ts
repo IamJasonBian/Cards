@@ -109,10 +109,14 @@ export const chapters: Chapter[] = [
         summary: [
           "An index turns a full-table scan into a direct lookup; choose indexes from the fields your queries filter on.",
           "B-trees are the default because they serve both equality and range queries; hash indexes serve equality only.",
+          "Tree indexes (binary search tree, B-tree, B+tree) keep keys in sorted order, so they can do ranges: find the first matching key, then walk the neighbours in order. The same ordering serves ORDER BY, min/max and prefix matches.",
+          "A B-tree is the on-disk version of a binary search tree: each node holds hundreds of keys instead of one, so the tree stays three or four levels deep and a lookup reads only a few pages.",
+          "A hash index maps hash(key) to the row: O(1) equality lookups, but hashing destroys key order, so it cannot serve ranges, sorting or prefix matches.",
+          "Before picking a hash index, check that every query on that column is an exact match; a B-tree is nearly as fast for equality and also covers ranges, which is why it stays the default.",
           "Multi-field filters (city plus date) call for a compound index.",
           "Full-text and geospatial needs often go to external indexes such as Elasticsearch or PostGIS, usually fed by CDC, so they trail the primary slightly.",
         ],
-        terms: ["B-tree", "hash index", "compound index", "full-text index", "geospatial index", "CDC"],
+        terms: ["B-tree", "binary search tree", "range query", "hash index", "compound index", "full-text index", "geospatial index", "CDC"],
         notes: [],
       },
       {
