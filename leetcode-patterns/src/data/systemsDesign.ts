@@ -200,11 +200,15 @@ export const chapters: Chapter[] = [
         subsections: [],
         summary: [
           "Partitions are a given in a distributed system, so the real choice during one is consistency or availability.",
+          "Concrete partition: two regions lose their connection to each other. Each is still up and still receiving user requests, but a write accepted in one cannot be copied to the other.",
+          "Choosing strong consistency in that partition: a region that cannot confirm it has the latest data refuses the request (an error or a timeout), so nobody ever reads an old version, at the price of being unavailable to some users until the link returns.",
+          "Choosing availability in that partition: both regions keep answering from what they have, so a user in one region can read an old version of data that was just changed in the other.",
+          "Eventual consistency is what happens after the availability choice: when the connection comes back the regions sync the writes they missed and converge on the same value; conflicting writes to the same record need a rule such as last-write-wins or a merge.",
           "Default to availability with eventual consistency; require strong consistency where stale reads cost money: balances, inventory, seat booking.",
           "Consistency can be chosen per feature, for example eventual for reviews and strong for stock counts.",
           "PACELC extends CAP: even with a healthy network, stronger consistency is paid for in latency because replicas must coordinate.",
         ],
-        terms: ["consistency", "availability", "partition tolerance", "eventual consistency", "strong consistency", "PACELC"],
+        terms: ["consistency", "availability", "partition tolerance", "network partition", "eventual consistency", "strong consistency", "PACELC"],
         notes: [],
       },
       {
