@@ -158,10 +158,13 @@ export const chapters: Chapter[] = [
         summary: [
           "Shard only after a single node plus read replicas is exhausted: terabytes of storage or tens of thousands of writes per second.",
           "The shard key decides which queries stay on one shard (fast) and which must fan out to all of them (slow); say that trade-off out loud.",
+          "Sharded by user_id, a profile page is fast: the user's row and their posts all live on one shard, so the request hashes the id, hits that single shard and returns.",
+          "The same shard key makes trending posts slow: the top posts could be on any shard, so the query must hit every shard, wait for the slowest one, and merge the per-shard results (scatter-gather). Latency follows the worst shard and the cost grows with the shard count.",
+          "For a cross-shard query like trending, do not fan out per request: precompute the answer in a background job or stream aggregation and serve it from a cache or a separate global table.",
           "Hash sharding spreads load evenly, range sharding risks hot spots, and directory sharding adds a lookup hop to every request.",
           "Costs of sharding: cross-shard transactions (sagas or distributed transactions), celebrity hot shards, and painful resharding.",
         ],
-        terms: ["shard key", "hash sharding", "range sharding", "directory sharding", "hot spot", "saga", "resharding"],
+        terms: ["shard key", "scatter-gather", "hash sharding", "range sharding", "directory sharding", "hot spot", "saga", "resharding"],
         notes: [],
       },
       {
