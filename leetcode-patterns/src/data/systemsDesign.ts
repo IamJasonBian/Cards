@@ -89,6 +89,8 @@ export const chapters: Chapter[] = [
           "Relational fits structured, related data that needs transactions and strong consistency; NoSQL fits shifting schemas and join-free horizontal scale.",
           "Normalization stores each fact once (consistent, but reads need joins); denormalization duplicates data for fast reads and pays on every update.",
           "Safe default: start normalized, then denormalize only the specific hot read paths you can point to.",
+          "Normalized schemas are easier to manage: each fact has one home, so an update is one write and the copies cannot drift apart.",
+          "Denormalization is for when queries get expensive: once a hot read needs costly joins or aggregates, store the precomputed or duplicated result and accept keeping every copy in sync on write.",
           "In DynamoDB-style stores the partition and sort keys are chosen from known access patterns; a query you did not design for becomes a full scan.",
           "Keep data that must change together in one database until you can't: a single local transaction then gives all-or-nothing writes for free.",
           "Once transactional data is split across databases or services, atomicity has to be rebuilt with two-phase commit, sagas with compensating steps, or an outbox, so split only when scale or ownership forces it and say what you gave up.",
