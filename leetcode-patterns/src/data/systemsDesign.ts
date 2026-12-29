@@ -207,8 +207,12 @@ export const chapters: Chapter[] = [
           "Default to availability with eventual consistency; require strong consistency where stale reads cost money: balances, inventory, seat booking.",
           "Consistency can be chosen per feature, for example eventual for reviews and strong for stock counts.",
           "PACELC extends CAP: even with a healthy network, stronger consistency is paid for in latency because replicas must coordinate.",
+          "State the priority out loud for each feature: latency or consistency. Prioritizing latency means answering from the nearest replica without waiting for the others; prioritizing consistency means waiting for replicas to agree before answering.",
+          "Then think about how the choice is enforced, not just named: consistency is enforced by a rule the write or read must pass (a quorum of replicas acknowledged, the leader confirmed it is still leader, a version check matched), and a request that cannot pass the rule does not succeed.",
+          "Enforcing consistency is always possible because rejecting is always possible: if the confirmation a request needs is missing (the other region is unreachable, the quorum did not answer, the row version changed), reject the request instead of guessing.",
+          "Example: Alice and Bob both try to book the last seat from different regions during a partition. A region that cannot confirm the seat is still free rejects its request, so Alice or Bob gets an error and retries, and the seat is never sold twice.",
         ],
-        terms: ["consistency", "availability", "partition tolerance", "network partition", "eventual consistency", "strong consistency", "PACELC"],
+        terms: ["consistency", "availability", "partition tolerance", "network partition", "eventual consistency", "strong consistency", "PACELC", "quorum", "reject on uncertainty"],
         notes: [],
       },
       {
