@@ -134,6 +134,8 @@ export const chapters: Chapter[] = [
           "Delete on write removes the key instead of updating it because two concurrent writers could set the cache in the wrong order and leave the older value; a delete is safe in any order and the value is rebuilt only if someone reads it.",
           "Delete on write still leaves a gap: a reader that missed just before the write can put the old value back after the delete, and a failed delete leaves the old value in place. That is why it is paired with a TTL, which bounds how long either mistake lives.",
           "A stampede is many simultaneous misses on one expired hot key; counter it with a rebuild lock, early refresh, or jittered TTLs.",
+          "Cache stampede sequence: a hot key expires, every request for it misses the cache at the same moment, and each one falls through to the database and runs the same expensive query. The database takes the whole burst at once, and each request then writes the same value back.",
+          "Stampede fixes map to the cause: a rebuild lock lets one request query the database while the rest wait or serve the old value; early refresh rebuilds a hot key before it expires so it never goes missing; jittered TTLs stop many keys from expiring in the same second.",
           "Cache only data that is read often and changes rarely; CDN caches cover static assets and in-process caches cover small config-like values.",
         ],
         terms: ["cache-aside", "TTL", "invalidation", "delete on write", "staleness", "cache stampede", "thundering herd", "circuit breaker", "Redis"],
