@@ -147,6 +147,36 @@
     "src": "/sd-diagrams/pattern-selection.svg",
     "caption": "Match the stated requirement to a pattern, start with its simplest variant, and add machinery only when a requirement demands it. Real systems combine several, such as blob upload plus a long-running transcode job."
   },
+  "portal-api": {
+    "src": "/sd-diagrams/portal-api.svg",
+    "caption": "The pipeline calls the same four operations whatever sits behind them, so a portal can move from browser automation to an API without changing the pipeline."
+  },
+  "portal-core-entities": {
+    "src": "/sd-diagrams/portal-core-entities.svg",
+    "caption": "Case is the unit of work. Records are its evidence, a Submission is one attempt to file it, and a Run explains what a connector did."
+  },
+  "portal-data-flow": {
+    "src": "/sd-diagrams/portal-data-flow.svg",
+    "caption": "A crash resumes at the failed step. Needs-review is a normal outcome with an owner, and nothing reaches the portal without approval."
+  },
+  "portal-deep-dives": [
+    {
+      "src": "/sd-diagrams/portal-deep-dives-1.svg",
+      "caption": "Never submitting twice: after a timeout, look the claim up before acting. Retry only when the portal proves it is absent."
+    },
+    {
+      "src": "/sd-diagrams/portal-deep-dives-2.svg",
+      "caption": "Surviving page changes: check the page before acting and the row count after. An expired login often looks like an empty page, not an error."
+    }
+  ],
+  "portal-high-level-design": {
+    "src": "/sd-diagrams/portal-high-level-design.svg",
+    "caption": "Reads repeat safely and run often. Writes do neither, so they get their own worker, credentials and retry rules. Postgres holds the truth; the queue only carries ids."
+  },
+  "portal-requirements": {
+    "src": "/sd-diagrams/portal-requirements.svg",
+    "caption": "Three capabilities and four qualities. A wrong or duplicate claim costs more than a late one, and that ranking drives the rest of the design."
+  },
   "proximity-based-services": {
     "src": "/sd-diagrams/proximity-based-services.svg",
     "caption": "The index maps the point to a few grid cells, fetches only the items in them, and the service filters by exact distance. Below roughly a hundred thousand items, a plain scan is often simpler and fast enough."
