@@ -5,7 +5,8 @@ export type FlashcardTag =
   | "array"
   | "dp"
   | "heap"
-  | "str";
+  | "str"
+  | "ood";
 
 export type VizKind =
   | "two-pointers"
@@ -542,6 +543,22 @@ class Trie:
         return True`,
     note: "setdefault is idiomatic for insert. is_end distinguishes full word from prefix.",
   },
+  {
+    id: "encapsulation-board-validates-column",
+    tag: "ood",
+    q: "Connect Four: why does the Board validate column bounds rather than the Game?",
+    hint: "encapsulation: who owns the grid?",
+    code: `class Board:
+    def can_place(self, col):
+        # owns the grid: column in bounds, column has space
+        return 0 <= col < self.cols and self.grid[0][col] is None
+
+class Game:
+    def can_move(self, player, col):
+        # owns turn order; asks the Board about the column
+        return player is self.current and self.board.can_place(col)`,
+    note: "Encapsulation means each class validates its own data. The Board owns the grid, so it checks that the column index is valid and the column has space. The Game handles game-level rules like turn order. Trap: the Game could ask for the board's dimensions, but then every caller must repeat the check, and one that forgets can corrupt the grid.",
+  },
 ];
 
 export const flashcardTags: FlashcardTag[] = [
@@ -552,6 +569,7 @@ export const flashcardTags: FlashcardTag[] = [
   "dp",
   "heap",
   "str",
+  "ood",
 ];
 
 export const tagStyles: Record<FlashcardTag, string> = {
@@ -562,4 +580,5 @@ export const tagStyles: Record<FlashcardTag, string> = {
   dp: "bg-lime-50 text-lime-700 border border-lime-200",
   heap: "bg-amber-50 text-amber-700 border border-amber-200",
   str: "bg-pink-50 text-pink-700 border border-pink-200",
+  ood: "bg-violet-50 text-violet-700 border border-violet-200",
 };
